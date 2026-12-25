@@ -1,0 +1,107 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK build type'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+
+jobs:
+  proxy-test:
+    name: Test OpenRouter Proxy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run proxy syntax check and unit tests
+        working-directory: backend_proxy
+        run: |
+          node --check server.js
+          node --check promptBuilder.js
+          npm test
+
+  build-android:
+    name: Analyze, Test & Build APK
+    runs-on: ubuntu-latest
+    needs: proxy-test
+    env:
+      SMARTSPECTRA_API_KEY: ${{ secrets.SMARTSPECTRA_API_KEY }}
+      AI_PROXY_URL: ${{ vars.AI_PROXY_URL || secrets.AI_PROXY_URL || '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Verify Flutter & Android toolchain
+        run: flutter --version
+
+      - name: Bootstrap Gradle wrapper if missing
+        if: ${{ !hashFiles('android/gradlew') }}
+        run: |
+          set -e
+          mkdir -p /tmp/ff_wrapper
+          flutter create --platforms=android --org com.focusflow --project-name focusflow_ai /tmp/ff_wrapper
+          cp /tmp/ff_wrapper/android/gradlew android/gradlew
+          cp /tmp/ff_wrapper/android/gradlew.bat android/gradlew.bat
+          mkdir -p android/gradle/wrapper
+          cp /tmp/ff_wrapper/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+          chmod +x android/gradlew
+          rm -rf /tmp/ff_wrapper
+
+      - name: Configure Android local.properties
+        run: |
+          cat > android/local.properties <<EOF
+          sdk.dir=${ANDROID_SDK_ROOT:-${ANDROID_HOME}}
+          flutter.sdk=${FLUTTER_ROOT}
+          SMARTSPECTRA_API_KEY=${SMARTSPECTRA_API_KEY}
+          EOF
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Flutter unit tests
+        run: flutter test
+
+      - name: Build Android APK
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'release' }}"
+          DART_DEFINES=""
+          if [ -n "${AI_PROXY_URL}" ]; then
+            DART_DEFINES="--dart-define=AI_PROXY_URL=${AI_PROXY_URL}"
+          fi
+          echo "Building APK ($BUILD_TYPE)..."
+          flutter build apk --"${BUILD_TYPE}" ${DART_DEFINES}
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusflow-ai-${{ inputs.build_type || 'release' }}-apk
+          path: build/app/outputs/flutter-apk/app-${{ inputs.build_type || 'release' }}.apk
+          if-no-files-found: error
+          retention-days: 14
