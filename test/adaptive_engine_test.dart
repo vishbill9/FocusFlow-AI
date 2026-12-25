@@ -58,13 +58,14 @@ void main() {
       sample(4, pulse: 71, breathing: 14),
       sample(6, pulse: 69, breathing: 14),
       sample(8, pulse: 70, breathing: 14),
-      sample(10, pulse: 95, breathing: 22), // single spike
+      sample(10, pulse: 70, breathing: 14),
+      sample(12, pulse: 95, breathing: 22), // single spike
     ];
     final rec = engine.evaluate(
       recentReadings: readings,
       biometricAdaptationEnabled: true,
       isSessionActive: true,
-      now: baseTime.add(const Duration(seconds: 12)),
+      now: baseTime.add(const Duration(seconds: 13)),
     );
     expect(rec.type, AdaptiveActionType.continueSession);
   });
