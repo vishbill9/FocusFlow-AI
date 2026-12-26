@@ -2,8 +2,10 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MIN_SECRET_LEN = 32
 
 
 class Settings(BaseSettings):
@@ -16,6 +18,16 @@ class Settings(BaseSettings):
     release: str = "dev"
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
+    jwt_secret: SecretStr = SecretStr("dev-only-secret-change-me-dev-only-secret")
+    access_ttl_min: int = Field(default=15, ge=1, le=60)
+    refresh_ttl_days: int = Field(default=7, ge=1, le=30)
+
+    @model_validator(mode="after")
+    def _prod_needs_real_secret(self) -> "Settings":
+        secret = self.jwt_secret.get_secret_value()
+        if self.env == "prod" and (len(secret) < MIN_SECRET_LEN or secret.startswith("dev-only")):
+            raise ValueError("FF_JWT_SECRET must be set to 32+ random characters in prod")
+        return self
 
     @property
     def is_prod(self) -> bool:

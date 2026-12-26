@@ -20,7 +20,7 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     detail = exc.detail if isinstance(exc.detail, str) else "http error"
     code = detail.strip().lower().replace(" ", "_")
-    return JSONResponse(_body(code, detail), status_code=exc.status_code)
+    return JSONResponse(_body(code, detail), status_code=exc.status_code, headers=exc.headers)
 
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
