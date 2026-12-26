@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — T3: FastAPI backend skeleton (CI green)
+- Added: backend/ (FastAPI app factory, settings from `FF_*` env, JSON logs with request id, security headers, JSON error envelope without stack traces, `GET /healthz` with database check), Alembic migration 0001 (all `ff` tables and `v_daily_usage` from docs/DATABASE_SCHEMA.md), Dockerfile (Python 3.12, non-root, `uv.lock`), docker-compose.yml (api + postgres:16), backend/.env.example, .github/workflows/backend.yml.
+- Changed: Android workflow skips backend-only and docs-only pushes.
+- Tests: Backend run 51971518507 — ruff and ruff format clean; mypy --strict clean (9 files); pytest 13 passed with 100% line and branch coverage against Postgres 16; pip-audit "No known vulnerabilities found"; Docker Compose smoke test `/healthz` → `{"status":"ok","db":"ok"}` with `X-Request-ID`.
+- Not done yet: deploy to srv1857116 (T7), auth (T4).
+
 ## 2026-12-26 — T1: Android build fixed (CI green)
 - Changed: android/settings.gradle.kts (AGP 9.3.1, Kotlin 2.4.20), android/gradle/wrapper/gradle-wrapper.properties (Gradle 9.5.0), android/gradle.properties (Flutter template flags, SDK 3.5.0), android/app/build.gradle.kts (compileSdk 36.1, targetSdk 36, androidx versions from the SDK POM, Kotlin compilerOptions), SmartSpectraBridge.kt (LiveData via asFlow().filterNotNull(), real ValidationCode names + SDK hint, error code names, telemetry off by default), SmartSpectraMetricsMapper.kt (correct `proto.MetricsProto.Metrics` import, hints for all 16 validation codes), .github/workflows/build_android.yml (APK to rolling pre-release; artifact quota on the account is full).
 - Added: LICENSE (MIT; Presage SDK excluded).

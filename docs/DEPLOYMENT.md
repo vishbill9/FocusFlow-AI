@@ -1,6 +1,21 @@
 # FocusFlow AI — Deployment
 
-Status: v0.2 · 26 Dec 2026 · plan, not yet deployed
+Status: v0.3 · 26 Dec 2026 · backend runs in Docker Compose (CI smoke test); not yet on the VPS
+
+## Run the backend locally
+```bash
+cp backend/.env.example .env      # then set POSTGRES_PASSWORD and the same value inside FF_DATABASE_URL
+docker compose up -d --build --wait
+curl -s http://127.0.0.1:8000/healthz
+```
+Migrations run on container start (`alembic upgrade head`).
+
+## Backend checks
+```bash
+cd backend && uv sync --frozen
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
+Tests need a Postgres reachable at `FF_DATABASE_URL` (default `focusflow_test` on localhost).
 
 ## Targets
 | Part | Where | How |

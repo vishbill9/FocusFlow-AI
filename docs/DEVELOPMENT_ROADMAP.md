@@ -7,7 +7,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 ## Current state (verified 26 Dec)
 - Flutter app: 12 screens, adaptive engine, SQLite, consent screen, demo mode (off by default). `flutter analyze` and 5 unit-test files pass in CI.
 - Android APK: builds in CI since 26 Dec (T1, run 51967515315). Not yet run on a phone.
-- Backend: Node proxy for OpenRouter (tests pass). To be replaced by FastAPI.
+- Backend: FastAPI skeleton with /healthz, full Postgres schema and Docker Compose; CI green (T3). Node proxy still serves AI until T6.
 - Missing: FastAPI, Postgres, auth, admin dashboard, Docker deploy, LICENSE, Playwright, Consent text for DEV.
 
 ## Phase A — Device signal first (tonight, 26 Dec)
@@ -21,7 +21,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 ## Phase B — Backend foundation (night 26 Dec → morning 27 Dec), parallel to T2
 | # | Task | Done when |
 |---|---|---|
-| T3 | `backend/` FastAPI skeleton: config, structured JSON logs + request id, `/healthz`, Postgres via SQLAlchemy + Alembic, Docker Compose (api, db), pytest + ruff + mypy strict | `docker compose up` → `/healthz` ok; pytest green in CI |
+| T3 ✓ | `backend/` FastAPI skeleton: config, structured JSON logs + request id, `/healthz`, Postgres via SQLAlchemy + Alembic, Docker Compose (api, db), pytest + ruff + mypy strict | `docker compose up` → `/healthz` ok; pytest green in CI |
 | T4 | Auth: register/login/refresh/logout, Argon2id, JWT, rate limits table | tests: happy path, wrong password, expired/revoked refresh, rate limit 429 |
 | T5 | Sessions + consents + /me (owner scoped, sync opt-in) | tests incl. other-user 404 and sync-disabled 409 |
 | T6 | AI routes: OpenRouter helper (timeout, 1 retry + jitter, fallback model, schema validation), caps, kill switch, template fallback, `ai_requests` logging without text | tests with mocked OpenRouter: success, timeout→fallback, bad JSON→template, kill switch 503, 5 prompt-injection cases |
