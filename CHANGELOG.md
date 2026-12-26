@@ -1,9 +1,11 @@
 # Changelog
 
-## 2026-12-26 — T8: app wired to the FocusFlow API (pending CI)
+## 2026-12-26 — T8: app wired to the FocusFlow API (CI green)
 - Added: lib/core/api/{api_client,token_store,session_aggregate}.dart, lib/features/auth/{auth_controller,sign_in_screen,account_section}.dart, lib/features/ai_coach/data/focusflow_ai_service.dart, route `/sign-in`, Settings > Account (sign in, back up session totals, sign out, delete account); tests api_client_test.dart, session_aggregate_test.dart; dep flutter_secure_storage.
 - Changed: AI summary and coach chat now call `/api/v1/ai/*` (no key in the APK); answers show "AI-made (model)" or "Made on your phone", with Regenerate; consents (ai_coach, camera_processing, cloud_sync) sent on sign-in and toggle; session totals uploaded after a session only when cloud sync is on; `API_BASE_URL` dart-define replaces `AI_PROXY_URL`; OpenRouter wording removed from consent, settings and coach screens.
 - Removed: backend_proxy/ (Node OpenRouter proxy, replaced by backend/) and its CI job; test/ai_payload_builder_test.dart.
+- Tests: Android run 52016219443 (branch) and 52017010541 (main): analyze 34 infos, 0 warnings; 23 Flutter tests passed; release APK 127.4 MB on pre-release apk-main. Backend run 52016221727 green. Not yet tested on a phone.
+- Repo made public by Vishal (Dec 27, 03:40 IST) after private-repo Actions stopped over billing.
 - Server: Nemotron 3.5 Super answers a tiny request (HTTP 200) but the live summary and coach calls fell back to gemma4:31b; deploy/diagnose-ai.sh added to find where.
 
 ## 2026-12-26 — T7 (part 2): live on srv1857116
