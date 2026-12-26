@@ -64,7 +64,11 @@ def as_data(payload: dict[str, Any]) -> str:
 
 def summary_prompt(session: dict[str, Any], recent: list[dict[str, Any]]) -> Prompt:
     """Prompt for a session summary."""
-    task = "Summarise this focus session for the person in a friendly, plain way."
+    task = (
+        "Summarise this focus session for the person in a friendly, plain way. Answer with "
+        'JSON only: {"headline": "...", "observations": ["..."], "suggestions": ["..."]}, '
+        "at most 3 items in each list."
+    )
     data = as_data({"session": session, "recent": recent})
     return Prompt(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"{task}\n{data}"}],
@@ -74,7 +78,10 @@ def summary_prompt(session: dict[str, Any], recent: list[dict[str, Any]]) -> Pro
 
 def chat_prompt(message: str, context: dict[str, Any] | None) -> Prompt:
     """Prompt for one coach-chat turn."""
-    task = "Reply to the person's message below as their focus coach, in under 80 words."
+    task = (
+        "Reply to the person's message below as their focus coach, in under 80 words. "
+        'Answer with JSON only: {"reply": "..."}.'
+    )
     data = as_data({"message": message, "session": context})
     return Prompt(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"{task}\n{data}"}],

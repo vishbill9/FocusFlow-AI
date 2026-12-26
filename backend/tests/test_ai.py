@@ -132,11 +132,12 @@ def test_reasoning_only_or_empty_answers_end_in_template(client: TestClient, mon
     "answer",
     [
         "not json",
-        json.dumps({"headline": "x"}),
-        json.dumps({"headline": "x", "observations": [], "suggestions": [], "extra": 1}),
+        json.dumps(["headline"]),
+        json.dumps({"observations": ["a"], "suggestions": []}),
         json.dumps({"headline": "x" * 200, "observations": [], "suggestions": []}),
         json.dumps({"headline": "x", "observations": [1], "suggestions": []}),
-        json.dumps({"headline": "x", "observations": ["a"] * 4, "suggestions": []}),
+        json.dumps({"headline": "x", "observations": "a", "suggestions": []}),
+        '{"headline": "x", "observations": [',
     ],
 )
 def test_bad_shapes_fall_back(client: TestClient, monkeypatch, answer: str) -> None:
@@ -418,8 +419,55 @@ def test_template_summary_variants() -> None:
 
 
 def test_chat_bad_shape_falls_back(client: TestClient, monkeypatch) -> None:
-    use(monkeypatch, [json.dumps({"reply": "hi", "cmd": "x"})] * 4)
+    use(monkeypatch, [json.dumps({"answer": "hi", "cmd": "x"})] * 4)
     out = client.post(
         "/api/v1/ai/coach-chat", json={"message": "hi"}, headers=user_with_consent(client)
     ).json()
     assert out["template"] is True
+
+
+LOOSE = {"headline": "Nice steady session", "observations": ["a", "b", "c", "d"], "suggestions": []}
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "```json\n" + json.dumps(LOOSE) + "\n```",
+        "Here is the summary: " + json.dumps(LOOSE) + " Hope it helps.",
+        json.dumps({"summary": LOOSE}),
+        json.dumps({**LOOSE, "extra": "dropped"}),
+    ],
+)
+def test_loose_but_safe_summaries_accepted(answer: str) -> None:
+    out = service.parse_summary(answer)
+    assert out == {
+        "headline": "Nice steady session",
+        "observations": ["a", "b", "c"],
+        "suggestions": [],
+    }
+
+
+def test_chat_json_without_object_rejected() -> None:
+    with pytest.raises(ValueError, match="no JSON object"):
+        service.parse_chat("} reply {")
+
+
+def test_headline_only_summary_gets_empty_lists() -> None:
+    assert service.parse_summary('{"headline": "Done"}')["observations"] == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "reply"),
+    [
+        ("Try a two-minute walk.", "Try a two-minute walk."),
+        ('```json\n{"reply": "Drink some water."}\n```', "Drink some water."),
+        ('{"reply": "Stretch.", "mood": "calm"}', "Stretch."),
+    ],
+)
+def test_loose_chat_answers_accepted(answer: str, reply: str) -> None:
+    assert service.parse_chat(answer) == reply
+
+
+def test_plain_text_chat_still_safety_checked() -> None:
+    with pytest.raises(ValueError, match="unsafe"):
+        service.parse_chat("You may have an anxiety disorder, see https://x.example")

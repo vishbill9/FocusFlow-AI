@@ -35,10 +35,13 @@ for name, prompt, parse in cases:
         stage = "passed all checks"
         try:
             parse(res.content)
-        except json.JSONDecodeError:
-            stage = "answer is not valid JSON (maybe cut off)"
         except ValueError as e:
-            stage = f"failed check: {e}"
+            c = res.content.strip()
+            try:
+                keys = sorted(json.loads(c[c.find("{"):c.rfind("}") + 1]))
+            except ValueError:
+                keys = "none parsed"
+            stage = f"failed check: {str(e)[:60]} | starts with {c[:1]!r} | keys: {keys}"
         print(f"{name} @ {timeout:.0f}s limit: {res.latency_ms} ms | {res.output_tokens} out tokens | "
               f"{len(res.content)} chars | {stage}")
         break

@@ -167,28 +167,50 @@ def save_output(
 
 
 def parse_summary(content: str) -> dict[str, Any]:
-    """Validate a summary answer; ValueError if it breaks the format or a safety rule."""
-    data = json.loads(content)
-    if not isinstance(data, dict) or set(data) != {"headline", "observations", "suggestions"}:
+    """Validate a summary answer; ValueError if it breaks the format or a safety rule.
+
+    Some models (Nemotron on Ollama Cloud) don't follow the JSON schema exactly, so
+    this takes the first JSON object in the text, drops unknown keys and keeps the
+    first three items of each list. Every kept string still passes the safety checks.
+    """
+    data = _json_object(content)
+    if "headline" not in data:
         raise ValueError("bad summary shape")
     headline = _clean(data["headline"], 90)
-    obs = [_clean(x, 140) for x in _list(data["observations"])]
-    sug = [_clean(x, 140) for x in _list(data["suggestions"])]
+    obs = [_clean(x, 140) for x in _list(data.get("observations", []))]
+    sug = [_clean(x, 140) for x in _list(data.get("suggestions", []))]
     return {"headline": headline, "observations": obs, "suggestions": sug}
 
 
 def parse_chat(content: str) -> str:
-    """Validate a chat answer."""
-    data = json.loads(content)
-    if not isinstance(data, dict) or set(data) != {"reply"}:
+    """Validate a chat answer; plain text with no JSON object counts as the reply."""
+    if "{" not in content:
+        return _clean(content.strip(), 600)
+    data = _json_object(content)
+    if "reply" not in data:
         raise ValueError("bad chat shape")
     return _clean(data["reply"], 600)
 
 
+def _json_object(content: str) -> dict[str, Any]:
+    """First JSON object in the text (code fences and prose around it ignored).
+
+    A single wrapper key around the object, like {"summary": {...}}, is unwrapped.
+    """
+    start, end = content.find("{"), content.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("no JSON object")
+    # Text from the first "{" to the last "}" can only parse as an object (or fail).
+    data: dict[str, Any] = json.loads(content[start : end + 1])
+    if len(data) == 1 and isinstance(only := next(iter(data.values())), dict):
+        data = only
+    return data
+
+
 def _list(value: Any) -> list[Any]:
-    if not isinstance(value, list) or len(value) > 3:  # noqa: PLR2004 - schema maxItems
+    if not isinstance(value, list):
         raise ValueError("bad list")
-    return value
+    return value[:3]
 
 
 def _clean(value: Any, max_len: int) -> str:
