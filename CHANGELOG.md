@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — T7 (part 1): VPS deploy files
+- Added: deploy/compose.yml (db, api with Traefik labels, daily purge `jobs`), deploy/compose.edge.yml, deploy/setup.sh (reads Traefik network, entry point and resolver from an app it already serves; writes `.env` with random secrets once; sets FF_RELEASE to the commit; waits for `https://ff-api.<suffix>/healthz`; prints the in-container health and the Traefik-restart hint if HTTPS fails), deploy/README.md; CI job "Deploy files check".
+- Checked here: `sh -n setup.sh`; `docker compose config` with a sample .env resolves labels and the external Traefik network; prod settings parse `FF_CORS_ORIGINS` and empty keys.
+- Not done: running it on srv1857116 (Vishal's step), live `/healthz`, live Nemotron call.
+
 ## 2026-12-26 — T6: AI coach on Ollama Cloud (CI green)
 - Vishal chose Ollama Cloud with "latest NVIDIA Nemotron": primary `nemotron-3.5-super` (Ollama library, newest Nemotron listed 26 Dec), fallback `gemma4:31b` (named in Ollama's cloud docs). OpenRouter kept as a switchable provider.
 - Added: backend/app/ai/{provider,prompts,service,templates}.py, app/routes/ai.py, migration 0002 (provider, monthly_request_cap, model defaults), tests/test_ai.py; dep httpx.

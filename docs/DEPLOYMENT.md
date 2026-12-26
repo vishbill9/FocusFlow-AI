@@ -1,6 +1,8 @@
 # FocusFlow AI — Deployment
 
-Status: v0.3 · 26 Dec 2026 · backend runs in Docker Compose (CI smoke test); not yet on the VPS
+Status: v0.4 · 26 Dec 2026 · VPS deploy files ready (deploy/); not yet run on srv1857116
+
+**VPS steps:** see [deploy/README.md](../deploy/README.md). Host: `ff-api.<suffix>` behind the existing Traefik; containers `db`, `api`, `jobs` (daily purge).
 
 ## Run the backend locally
 ```bash
@@ -21,7 +23,7 @@ Tests need a Postgres reachable at `FF_DATABASE_URL` (default `focusflow_test` o
 | Part | Where | How |
 |---|---|---|
 | Android APK | GitHub Actions artifact → GitHub Release on tag | `flutter build apk --release` with `SMARTSPECTRA_API_KEY` from Actions secret and `--dart-define=API_BASE_URL=...` |
-| API + Postgres | srv1857116, Docker Compose, behind existing Traefik (TLS) | `/opt/focusflow` ; `docker compose up -d --build` |
+| API + Postgres | srv1857116, Docker Compose, behind existing Traefik (TLS) | `/opt/focusflow`; `sh app/deploy/setup.sh` |
 | Admin SPA | same host, static container | built in CI or on host |
 
 ## Secrets (never in git)

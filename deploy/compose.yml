@@ -1,0 +1,53 @@
+# FocusFlow AI backend on the VPS. setup.sh copies this to /opt/focusflow and writes .env.
+# Only the api container is reachable, and only through the server's Traefik (HTTPS).
+name: focusflow
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: focusflow
+      POSTGRES_DB: focusflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U focusflow -d focusflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./app/backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.focusflow-api.rule=Host(`${API_HOST:?set API_HOST in .env}`)
+      - traefik.http.routers.focusflow-api.entrypoints=${TRAEFIK_ENTRYPOINT:?set TRAEFIK_ENTRYPOINT in .env}
+      - traefik.http.routers.focusflow-api.tls.certresolver=${TRAEFIK_RESOLVER:?set TRAEFIK_RESOLVER in .env}
+      - traefik.http.services.focusflow-api.loadbalancer.server.port=8000
+
+  # Daily: hard-delete accounts that were deleted more than 7 days ago.
+  jobs:
+    build: ./app/backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal]
+    command: ["sh", "-c", "while true; do python -m app.jobs purge; sleep 86400; done"]
+    healthcheck:
+      disable: true
+
+volumes:
+  dbdata:
+
+networks:
+  internal: {}
