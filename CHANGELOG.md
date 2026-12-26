@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — T7 (part 2): live on srv1857116
+- Vishal ran deploy/setup.sh: containers db, api, jobs healthy; `https://ff-api.srv1857116.hstgr.cloud/healthz` → `{"status":"ok","db":"ok","version":"c536036"}` (his output, and fetched again from outside).
+- Added: deploy/smoke.sh (throwaway user → AI summary + coach reply → user deleted). Run locally against the API: sign-up 201, both AI calls 200 with the template fallback (no key here), test user removed.
+- Open: Ollama key on the server and a live Nemotron answer via smoke.sh.
+
 ## 2026-12-26 — T7 (part 1): VPS deploy files
 - Added: deploy/compose.yml (db, api with Traefik labels, daily purge `jobs`), deploy/compose.edge.yml, deploy/setup.sh (reads Traefik network, entry point and resolver from an app it already serves; writes `.env` with random secrets once; sets FF_RELEASE to the commit; waits for `https://ff-api.<suffix>/healthz`; prints the in-container health and the Traefik-restart hint if HTTPS fails), deploy/README.md; CI job "Deploy files check".
 - Checked here: `sh -n setup.sh`; `docker compose config` with a sample .env resolves labels and the external Traefik network; prod settings parse `FF_CORS_ORIGINS` and empty keys.

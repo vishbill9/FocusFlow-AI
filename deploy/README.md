@@ -46,6 +46,16 @@ Containers: `db` (Postgres 16, volume `focusflow_dbdata`), `api` (FastAPI; runs 
    curl -s https://ollama.com/api/tags | grep -oE '"name":"[^"]+"' | grep -iE 'nemotron|gemma4'
    ```
 
+## Live check
+
+```sh
+cd /opt/focusflow && sh app/deploy/smoke.sh
+```
+
+Signs up a throwaway test user inside the api container, asks for one AI summary and one coach reply with
+made-up numbers, prints which model answered (`template: True` means the AI didn't answer), and deletes the
+test user.
+
 ## Update
 
 ```sh
