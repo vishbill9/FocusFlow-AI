@@ -35,6 +35,8 @@ jobs:
   build-android:
     name: Analyze, Test & Build APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     needs: proxy-test
     env:
       SMARTSPECTRA_API_KEY: ${{ secrets.SMARTSPECTRA_API_KEY }}
@@ -98,10 +100,18 @@ jobs:
           echo "Building APK ($BUILD_TYPE)..."
           flutter build apk --"${BUILD_TYPE}" ${DART_DEFINES}
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: focusflow-ai-${{ inputs.build_type || 'release' }}-apk
-          path: build/app/outputs/flutter-apk/app-${{ inputs.build_type || 'release' }}.apk
-          if-no-files-found: error
-          retention-days: 14
+      # Actions artifact storage on this account is full, so the APK goes to a
+      # rolling pre-release per branch instead (releases don't use that quota).
+      - name: Publish APK to rolling pre-release
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'release' }}"
+          TAG="apk-${GITHUB_REF_NAME//\//-}"
+          APK="build/app/outputs/flutter-apk/app-${BUILD_TYPE}.apk"
+          test -f "$APK"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "$APK" --prerelease --target "$GITHUB_SHA" \
+            --title "FocusFlow APK (${GITHUB_REF_NAME}, ${GITHUB_SHA::7})" \
+            --notes "CI build of ${GITHUB_SHA} (${BUILD_TYPE}). Not a submission build."
