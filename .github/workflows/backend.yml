@@ -1,0 +1,69 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "docker-compose.yml", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "docker-compose.yml", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types, tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: focusflow
+          POSTGRES_PASSWORD: focusflow
+          POSTGRES_DB: focusflow_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U focusflow" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FF_DATABASE_URL: postgresql+psycopg://focusflow:focusflow@localhost:5432/focusflow_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+      - name: Dependency audit (runtime deps)
+        run: uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --strict
+
+  docker:
+    name: Docker Compose smoke test
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write throwaway .env
+        run: |
+          cp backend/.env.example .env
+          sed -i 's/^FF_ENV=prod/FF_ENV=test/' .env
+          sed -i "s/change-me/ci-$(openssl rand -hex 8)/g" .env
+          PW=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)
+          sed -i "s#^FF_DATABASE_URL=.*#FF_DATABASE_URL=postgresql+psycopg://focusflow:${PW}@db:5432/focusflow#" .env
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - name: /healthz returns ok
+        run: |
+          curl -fsS -D - http://127.0.0.1:8000/healthz | tee /tmp/h.txt
+          grep -q '"status":"ok"' /tmp/h.txt
+          grep -qi '^x-request-id:' /tmp/h.txt
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

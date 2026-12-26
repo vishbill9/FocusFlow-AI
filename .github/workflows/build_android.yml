@@ -3,8 +3,10 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    paths-ignore: [ "backend/**", "admin/**", "docs/**", "*.md", "docker-compose.yml", ".github/workflows/backend.yml" ]
   pull_request:
     branches: [ main, master ]
+    paths-ignore: [ "backend/**", "admin/**", "docs/**", "*.md", "docker-compose.yml", ".github/workflows/backend.yml" ]
   workflow_dispatch:
     inputs:
       build_type:
