@@ -18,7 +18,12 @@ val smartSpectraVersion: String = (project.findProperty("smartSpectraVersion") a
 
 android {
     namespace = "com.focusflow.ai"
-    compileSdk = 36
+    // SmartSpectra 3.5.0's AAR metadata requires compileSdk 36.1 or later.
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

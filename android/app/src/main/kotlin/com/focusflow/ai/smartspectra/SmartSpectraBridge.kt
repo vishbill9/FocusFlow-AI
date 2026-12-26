@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /**
@@ -197,12 +198,12 @@ class SmartSpectraBridge(private val context: Context) {
         observerJob?.cancel()
         observerJob = scope.launch {
             launch {
-                sdk.processingStatus.asFlow().collect { status ->
+                sdk.processingStatus.asFlow().filterNotNull().collect { status ->
                     emitStatus(status.name.lowercase())
                 }
             }
             launch {
-                sdk.validationStatus.asFlow().collect { validation ->
+                sdk.validationStatus.asFlow().filterNotNull().collect { validation ->
                     val code = validation.code.name
                     emitEvent(
                         hashMapOf(
@@ -217,12 +218,12 @@ class SmartSpectraBridge(private val context: Context) {
                 }
             }
             launch {
-                sdk.metrics.asFlow().collect { metrics ->
+                sdk.metrics.asFlow().filterNotNull().collect { metrics ->
                     emitEvent(SmartSpectraMetricsMapper.mapMetrics(metrics))
                 }
             }
             launch {
-                sdk.error.asFlow().collect { err ->
+                sdk.error.asFlow().filterNotNull().collect { err ->
                     emitError(
                         code = err.code.name,
                         message = err.message.ifBlank { "SmartSpectra error occurred." },
