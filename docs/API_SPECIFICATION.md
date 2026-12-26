@@ -40,7 +40,7 @@ Status: v0.2 · 26 Dec 2026 · Base: `https://<api-host>/api/v1` · JSON only ·
 | GET | `/sessions?limit=20&before=<iso>` | | `{items:[SessionAggregate]}` |
 | GET | `/sessions/{id}` | | SessionAggregate |
 | DELETE | `/sessions/{id}` | | 204 |
-Requires `cloud_sync_enabled = true`, else 409 `sync_disabled`.
+`PUT` requires `cloud_sync_enabled = true`, else 409 `sync_disabled`; 120 writes/h per user. `GET` and `DELETE` work with sync off. `PUT` returns 201 when created, 200 when replaced. Validation: `ended_at >= started_at`, `cues_accepted <= cues_shown`, `*_min <= *_mean <= *_max` (all three or none), timestamps must carry a timezone.
 
 `SessionAggregate`: `{id, started_at, ended_at, target_min, focus_sec, breaks_taken, cues_shown, cues_accepted, valid_readings, pulse_mean?, pulse_min?, pulse_max?, breath_mean?, breath_min?, breath_max?, hrv_rmssd_mean?, blink_per_min?, used_demo_mode}`. Ranges enforced (pulse 30–220, breath 4–60).
 

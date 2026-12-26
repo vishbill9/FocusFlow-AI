@@ -23,7 +23,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 |---|---|---|
 | T3 ✓ | `backend/` FastAPI skeleton: config, structured JSON logs + request id, `/healthz`, Postgres via SQLAlchemy + Alembic, Docker Compose (api, db), pytest + ruff + mypy strict | `docker compose up` → `/healthz` ok; pytest green in CI |
 | T4 ✓ | Auth: register/login/refresh/logout, Argon2id, JWT, rate limits table | tests: happy path, wrong password, expired/revoked refresh, rate limit 429 |
-| T5 | Sessions + consents + /me (owner scoped, sync opt-in) | tests incl. other-user 404 and sync-disabled 409 |
+| T5 ✓ | Sessions + consents + /me (owner scoped, sync opt-in) | tests incl. other-user 404 and sync-disabled 409 |
 | T6 | AI routes: OpenRouter helper (timeout, 1 retry + jitter, fallback model, schema validation), caps, kill switch, template fallback, `ai_requests` logging without text | tests with mocked OpenRouter: success, timeout→fallback, bad JSON→template, kill switch 503, 5 prompt-injection cases |
 | T7 | Deploy to srv1857116 behind Traefik (`ff-api.<host>`), uptime check on `/healthz` | public `/healthz` 200 over HTTPS |
 

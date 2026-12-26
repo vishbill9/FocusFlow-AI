@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — T5: sessions, consents, account (CI green)
+- Added: backend/app/schemas.py, app/services/sessions.py, app/services/account.py, app/routes/sessions.py, app/jobs.py (`python -m app.jobs purge`), tests/helpers.py, tests/test_sessions.py, tests/test_account.py. Changed: app/routes/me.py, app/main.py.
+- Behaviour: `PUT /api/v1/sessions/{id}` stores per-session aggregates only, needs `cloud_sync_enabled` (else 409 `sync_disabled`), 120 writes/h per user; other users' sessions return 404 on every route; delete works with sync off. Consents are append-only, `GET /api/v1/me/consents` returns the latest per kind. `GET /api/v1/me/export` returns profile, consents, sessions and AI outputs (no hashes). `DELETE /api/v1/me` → 202, sign-in stops at once, rows purged after 7 days by the job.
+- Tests: Backend run 51982794071 — 56 passed, 100% line and branch coverage; ruff, mypy --strict, pip-audit clean; Docker smoke test ok.
+- Open: schedule the purge job on the server (T7).
+
 ## 2026-12-26 — Focus session lengths
 - Changed: lib/core/constants/app_constants.dart (`focusDurationPresetsMin = [2, 5, 15, 25, 45]`), focus_setup_screen.dart and settings_screen.dart use it; Custom (1–180 min) kept.
 - Added: test/focus_presets_test.dart.
