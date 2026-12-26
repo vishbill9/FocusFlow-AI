@@ -1,48 +1,73 @@
-# FocusFlow AI — Architecture Overview
+# FocusFlow AI — Architecture
 
-FocusFlow AI follows **Feature-Based Clean Architecture** with **Riverpod** state management, **GoRouter** navigation, **SQLite** persistence (`sqflite`), and isolated service boundaries for biometric capture, adaptive logic, and AI coaching.
+Status: v0.2 · 26 Dec 2026 · replaces v0.1 (Flutter + Node proxy only)
 
-## Layers
+## 1. Components
 
 ```mermaid
-flowchart TD
-    UI["Presentation Layer (12 Screens + Reusable Widgets)"]
-    State["Riverpod Controllers & Providers"]
-    Domain["Domain Layer (Entities, AdaptiveFocusEngine, BaselineCalculator)"]
-    Data["Data Layer (Repositories, SQLite DAO, SmartSpectra Channel, AI Proxy Client)"]
-    Native["Android Kotlin Bridge (SmartSpectraSdk.shared + CameraX PreviewView)"]
-    Proxy["Node.js Backend Proxy (OpenRouter API Key Isolation)"]
-
-    UI --> State
-    State --> Domain
-    State --> Data
-    Data --> Native
-    Data --> Proxy
+flowchart LR
+  subgraph Phone["Android phone (Flutter app)"]
+    UI["Flutter UI (Riverpod, GoRouter)"]
+    ENG["Adaptive engine (pure Dart)"]
+    DB[("SQLite: readings, sessions, consent")]
+    BR["Kotlin bridge\nMethodChannel + EventChannel + PlatformView"]
+    SDK["Presage SmartSpectra Android SDK 3.5.0\n(native engine, CameraX)"]
+    UI --> ENG --> DB
+    UI <--> BR <--> SDK
+  end
+  subgraph VPS["srv1857116 (Docker, Traefik TLS)"]
+    API["FastAPI (Python 3.12)\nauth · sessions · AI · admin"]
+    PG[("PostgreSQL 16")]
+    ADM["Admin SPA (React + TS, Vite)\nstatic, served by Caddy/nginx"]
+    API --> PG
+  end
+  OR["OpenRouter"]
+  PRE["Presage servers\n(key check, credits, telemetry)"]
+  UI -- "HTTPS JSON: login, session aggregates, coach chat" --> API
+  ADM -- "HTTPS JSON (admin role)" --> API
+  API -- "aggregates + chat text only" --> OR
+  SDK -- "API key / telemetry (off by default)" --> PRE
 ```
 
-## Core Separation Rules
+## 2. SmartSpectra on Android and Flutter: verified facts
+Checked 26 Dec 2026 against Presage's docs, the Presage-Security/SmartSpectra repo, and the published AAR `com.presagetech:smartspectra:3.5.0` from Maven Central (class signatures read with `javap`). Full detail: [SMARTSPECTRA_INTEGRATION.md](SMARTSPECTRA_INTEGRATION.md).
 
-1. **Biometric Isolation:** UI widgets never import platform channels or reference SmartSpectra types. All streams enter through `BiometricRepository` (backed either by `SmartSpectraPlatformDatasource` in production mode or the explicitly flagged `DemoBiometricDatasource` in optional demo mode).
-2. **Independent Timer:** `FocusSessionController` uses a monotonic timer independent of SDK state. Users can run full focus sessions offline or with camera access revoked.
-3. **Adaptive Engine Purity:** `AdaptiveFocusEngine` and `BaselineCalculator` are pure Dart classes with zero Flutter/UI dependencies, making them straightforward to unit-test.
-4. **AI Credential Safety:** The mobile app sends structured, anonymized session summaries only to the backend proxy (`backend_proxy/`). OpenRouter API keys never exist in Dart source code or APK resources.
-5. **Minimal Data Retention:** SQLite persists only structured metadata (`UserProfile`, `FocusSession`, `BiometricReading`, `AIInsight`, `ConsentRecord`, `ChatMessage`). Video frames and facial imagery are never persisted.
+| Question | Answer |
+|---|---|
+| Official Android SDK? | Yes. `com.presagetech:smartspectra`, latest **3.5.0** (Maven Central, Nov 2026). Licence: "Presage Proprietary License". |
+| Official Flutter SDK? | **No.** Presage documents Android, iOS, Node.js/Electron, C++, .NET. |
+| Community Flutter plugin? | `smartspectra_flutter` 0.2.1 on pub.dev (MIT, unofficial, verified publisher). Not used: we keep our own thin Kotlin bridge so we control the SDK version and API. |
+| Min Android | minSdk 28 (AAR manifest). Camera required. |
+| ABIs in AAR | `arm64-v8a`, `x86_64` (native engine ships in the AAR). Real signals need a physical phone camera. |
+| Build needs | SDK depends on Kotlin stdlib 2.2.10, androidx.core 1.18.0, CameraX 1.6.0, lifecycle 2.10.0 → Kotlin ≥ 2.2, compileSdk 36. |
+| Where vitals are computed | Presage docs do not say. The AAR ships a native engine and asks for INTERNET; treated as on-device with network for key, credits and telemetry. To confirm on device in T2. |
+| Raw video sent? | Telemetry doc: telemetry never includes raw video, frames or metric values. We also set `imageOutputEnabled = false`. |
 
-## Data Entities (SQLite)
+### SDK surface FocusFlow uses (all verified in 3.5.0)
+- `SmartSpectraSdk.shared`, `SmartSpectraSdk.initialize(context, config)`
+- `config.apiKey`, `config.requestedMetrics`, `config.imageOutputEnabled`, `config.enableTelemetry`, `config.previewSurfaceProvider`
+- `SmartSpectraConfig.cardioMetrics`, `.breathingMetrics`, `.faceMetrics`
+- `useCamera(CameraSelection.Front)`, suspend `start()`, `stop()`, `reset()`, `checkDeviceReadiness()`
+- **LiveData**: `metrics`, `processingStatus`, `validationStatus`, `error`; **SharedFlow**: `metricsFlow`
+- `Metrics.cardio.pulseRateList[*].value/confidence/stable/timestamp`, `cardio.hrvList[*].rmssd/sdnn/meanNn/baevsky/confidence/stable`, `breathing.rateList[*]`, `face.blinkingList`, `face.talkingList`
+- `ProcessingStatus` {IDLE, STARTING, RUNNING, STOPPING, ERROR}; `ValidationCode` (OK, NO_FACE_FOUND, TOO_DARK, EXCESSIVE_MOTION, FACE_TOO_FAR, …); `SmartSpectraError.code/message/retryable`
 
-- `user_profiles`: `id`, `display_name`, `email`, `created_at`, `preferences_json`
-- `focus_sessions`: `id`, `session_name`, `start_time`, `end_time`, `target_duration_min`, `actual_duration_sec`, `short_break_min`, `long_break_min`, `completed`, `breaks_taken`, `biometric_adaptation_enabled`, `ai_recommendations_enabled`, `used_demo_mode`
-- `biometric_readings`: `id`, `session_id`, `timestamp`, `pulse`, `breathing_rate`, `hrv_rmssd`, `hrv_sdnn`, `signal_quality`, `confidence`, `is_stable`, `is_demo`
-- `ai_insights`: `id`, `session_id`, `summary`, `recommendations_json`, `patterns_json`, `created_at`
-- `consent_records`: `id`, `consent_type`, `consent_version`, `granted`, `timestamp`
-- `coach_messages`: `id`, `role`, `content`, `session_id`, `created_at`
+## 3. Key design decisions
+1. **Own Kotlin bridge, not the community plugin.** One small file set we can read and fix; pinned to the official AAR; no third-party wrapper between judges and the SDK.
+2. **Vitals stay on the phone.** The backend only ever stores per-session aggregates, and only if the user opts in. No raw camera data leaves the phone through our code.
+3. **AI through the backend only.** OpenRouter key lives on the server. The model gets aggregates and the user's text wrapped as data, never instructions. Caps, kill switch and a template fallback.
+4. **Admin sees aggregates, never a person's vitals.** Admin pages show counts, AI usage and config.
+5. **One VPS, Docker Compose.** API + Postgres + admin static site behind the existing Traefik on srv1857116, same pattern as earlier apps.
 
-## Adaptive Focus Engine Rules
+## 4. Request flows
+- **Live session:** Flutter → `initialize` → `start` → EventChannel metrics → adaptive engine → SQLite. No network calls from our code.
+- **End of session:** Flutter builds aggregates → (opt-in) `POST /api/v1/sessions` → `POST /api/v1/ai/session-summary` → FastAPI checks caps → OpenRouter (timeout 20 s, 1 retry, fallback model) → schema-validated JSON → app shows "AI-made" card.
+- **Admin:** browser → `/api/v1/admin/*` (role=admin) → aggregate SQL views.
 
-1. Reject readings whose `signalQuality` is not `good` or `fair`, or whose timestamp is older than `staleThreshold` (default 15s).
-2. Require a minimum sample count (`minBaselineSamples = 6` valid readings across at least 20s) before computing personal baseline median values.
-3. Require **sustained deviation** across `consecutiveDeviationCount = 3` valid readings (never react to a single spike):
-   - Pulse ≥ baseline + 15% (and ≥ +10 BPM delta) **and/or** breathing rate ≥ baseline + 20% (and ≥ +4 breaths/min) -> suggest a short break or guided breathing exercise.
-4. Enforce recommendation cooldown (default 5 minutes) to avoid notification fatigue.
-5. Never interrupt, pause, or stop the timer automatically.
-6. Never emit diagnostic or medical language.
+## 5. Security baseline
+Argon2id passwords; JWT access (15 min) + rotating refresh (7 days, hashed in DB); owner-scoped queries (404 for others); Pydantic strict models; parameterised SQL (SQLAlchemy Core); per-user and per-IP rate limits; CORS limited to the admin origin; security headers; no stack traces in prod; secrets only in server env / GitHub secrets.
+
+## 6. Known trade-offs and waivers
+- **Presage key in the APK.** The Android SDK takes the key on the device, so the judge APK contains a key. Use a separate low-limit demo key and rotate it after judging (H-SEC-10, H-END-1). H-SEC-2 waived for this one SDK key only.
+- **Proprietary runtime dependency.** The Presage SDK is proprietary; our code is MIT. Named in the README as a sponsor SDK exception to H-SC-4.
+- **Sponsor SDK release age.** SDK 3.5.0 is recent; H-SC-2 waived for it.

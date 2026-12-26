@@ -41,6 +41,28 @@ This document records the official SDK verification and integration decision for
   - `Idle`, `Starting`, `Running`, `Stopping`, `Error`.
 - Excluded metrics: Do NOT request `APNEA` or `INHALE_EXHALE_RATIO` (not supported on this pipeline; requesting them causes `CONFIGURATION_FAILED`).
 
+## 2a. Check against the published AAR (26 Dec 2026)
+
+Source: `com.presagetech:smartspectra:3.5.0` from Maven Central (latest; versions 3.0.0–3.5.0 published), class signatures read with `javap`. Licence in the POM: "Presage Proprietary License". There is **no official Flutter SDK**; Presage documents Android, iOS, Node.js/Electron, C++ and .NET.
+
+| Item | Real SDK 3.5.0 | Our code (25 Dec) | Action (T1) |
+|---|---|---|---|
+| Version | 3.5.0 latest | pinned 3.4.0 | move to 3.5.0 |
+| Kotlin stdlib | 2.2.10 | Kotlin plugin 2.0.21 | Kotlin ≥ 2.2 |
+| androidx.core / CameraX | 1.18.0 / 1.6.0 | compileSdk 35, camera-view 1.4.1 | compileSdk 36, camera-view 1.6.0 |
+| `metrics`, `processingStatus`, `validationStatus`, `error` | **LiveData** (`metricsFlow` is a SharedFlow) | `.collectLatest` on them (does not compile) | `asFlow()` (lifecycle-livedata-ktx) or `observeForever` |
+| `ValidationStatus` | `code: ValidationCode`, `hint: String` | sends `validation.toString()` | send `code.name` and `hint` |
+| `ValidationCode` names | `OK, NO_FACE_FOUND, MULTIPLE_FACES_FOUND, FACE_NOT_CENTERED, FACE_SIZE_OUT_OF_RANGE, TOO_DARK, TOO_BRIGHT, CHEST_NOT_VISIBLE, CAMERA_TUNING, FRAME_RATE_TOO_LOW, EXCESSIVE_MOTION, FACE_TOO_CLOSE, FACE_TOO_FAR, FACE_TOO_HIGH, FACE_TOO_LOW, FACE_NOT_FORWARD` | maps some `kXxx` names | map the real names |
+| `CameraSelection.Front` | object (also `Back`, `Default`, `ById`) | used | OK |
+| `config.apiKey`, `requestedMetrics`, `imageOutputEnabled`, `previewSurfaceProvider` | present | used | OK |
+| `config.enableTelemetry` | present, SDK default on | not set | set false unless user opts in |
+| `Metrics.cardio.pulseRateList`, `.hrvList` (`rmssd, meanNn, sdnn, baevsky, confidence, stable`), `breathing.rateList`; `MeasurementWithConfidence.value/confidence/stable/timestamp` | present | used | OK; clear `VERIFY_ON_SYNC` notes |
+| Also available | `face.blinkingList`, `face.talkingList`, `face.expressionList`, `checkDeviceReadiness()`, `reset()`, `requestInsight()` | not used | blinks = Should |
+| `cardio.arterialPressureTraceList` | waveform only | not used | never present as blood pressure |
+| ABIs | `arm64-v8a`, `x86_64` native engine | `abiFilters arm64-v8a` | keep |
+
+Where vitals are computed is not stated in Presage's docs. The AAR ships a native engine and requests `INTERNET`; confirm on device (TESTING.md step 4).
+
 ## 3. Verification Notice Before Building on a Physical Device
 
 While the Kotlin bridge uses only documented SmartSpectra API names above, verify the exact Maven artifact version, repository URL (if any private/custom Maven repo is provided by your Presage developer account), and minor property/enum casing against your downloaded `com.presagetech:smartspectra` AAR Javadoc/sources during Gradle sync:
