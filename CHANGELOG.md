@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26 — Focus session lengths
+- Changed: lib/core/constants/app_constants.dart (`focusDurationPresetsMin = [2, 5, 15, 25, 45]`), focus_setup_screen.dart and settings_screen.dart use it; Custom (1–180 min) kept.
+- Added: test/focus_presets_test.dart.
+- Tests: Android CI run 51980987463 — 15 Flutter tests passed; APK 124.3 MB on pre-release `apk-main`.
+
+## 2026-12-26 — T4: sign-in (CI green)
+- Added: backend/app/security.py (Argon2id, HS256 access JWT, refresh-token hashing), app/ratelimit.py (Postgres fixed window), app/services/auth.py, app/deps.py, app/routes/auth.py, app/routes/me.py, tests/test_auth.py; deps argon2-cffi, pyjwt, email-validator.
+- Behaviour: register 201 / 409 email_taken; login 401 invalid_credentials for wrong password and unknown email alike; refresh rotates, reuse of a used token revokes all of that user's tokens; logout 204; `GET /api/v1/me` needs a valid access token. `FF_JWT_SECRET` (32+ chars) required when `FF_ENV=prod`.
+- Tests: Backend run 51980944343 — 35 passed, 100% line and branch coverage; ruff, mypy --strict, pip-audit clean; Docker smoke test ok.
+
 ## 2026-12-26 — T3: FastAPI backend skeleton (CI green)
 - Added: backend/ (FastAPI app factory, settings from `FF_*` env, JSON logs with request id, security headers, JSON error envelope without stack traces, `GET /healthz` with database check), Alembic migration 0001 (all `ff` tables and `v_daily_usage` from docs/DATABASE_SCHEMA.md), Dockerfile (Python 3.12, non-root, `uv.lock`), docker-compose.yml (api + postgres:16), backend/.env.example, .github/workflows/backend.yml.
 - Changed: Android workflow skips backend-only and docs-only pushes.

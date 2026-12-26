@@ -18,9 +18,9 @@ Status: v0.2 · 26 Dec 2026 · Base: `https://<api-host>/api/v1` · JSON only ·
 ## Auth
 | Method | Path | Body | Response | Limits |
 |---|---|---|---|---|
-| POST | `/auth/register` | `{email, password(12–128), display_name}` | 201 `{user, access_token, refresh_token}` | 5/h per IP |
-| POST | `/auth/login` | `{email, password}` | 200 same | 10/15 min per IP+email |
-| POST | `/auth/refresh` | `{refresh_token}` | 200 new pair (old revoked) | |
+| POST | `/auth/register` | `{email, password(12–128), display_name(1–60)}` | 201 `{user, access_token, refresh_token, token_type}`; 409 `email_taken` | 5/h per IP |
+| POST | `/auth/login` | `{email, password}` | 200 same; 401 `invalid_credentials` | 10/15 min per IP+email, 30/15 min per IP |
+| POST | `/auth/refresh` | `{refresh_token}` | 200 `{access_token, refresh_token, token_type}` (old revoked; reusing a revoked token revokes all of the user's tokens) | 60/15 min per IP |
 | POST | `/auth/logout` | `{refresh_token}` | 204 | |
 
 ## Me
