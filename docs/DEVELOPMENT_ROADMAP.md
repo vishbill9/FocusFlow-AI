@@ -6,14 +6,14 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 
 ## Current state (verified 26 Dec)
 - Flutter app: 12 screens, adaptive engine, SQLite, consent screen, demo mode (off by default). `flutter analyze` and 5 unit-test files pass in CI.
-- Android APK: **has never built.** CI fails at Gradle (wrapper 8.10.2 < Flutter's 9.3.1 minimum). Next blockers after that: Kotlin 2.0.21 < SDK's 2.2.10; compileSdk 35 < 36 for androidx.core 1.18; bridge calls `collectLatest` on `LiveData` (SDK exposes LiveData).
+- Android APK: builds in CI since 26 Dec (T1, run 51967515315). Not yet run on a phone.
 - Backend: Node proxy for OpenRouter (tests pass). To be replaced by FastAPI.
 - Missing: FastAPI, Postgres, auth, admin dashboard, Docker deploy, LICENSE, Playwright, Consent text for DEV.
 
 ## Phase A — Device signal first (tonight, 26 Dec)
 | # | Task | Done when | Owner |
 |---|---|---|---|
-| T1 | Fix Android build: Gradle wrapper 9.x + matching AGP, Kotlin 2.2.x, compileSdk 36, SDK 3.5.0, bridge uses `LiveData.asFlow()`/`observeForever`, telemetry off by default, LICENSE (MIT), `.env.example` | CI green; `app-release.apk` artifact built | Claude |
+| T1 ✓ | Fix Android build: Gradle wrapper 9.x + matching AGP, Kotlin 2.2.x, compileSdk 36, SDK 3.5.0, bridge uses `LiveData.asFlow()`/`observeForever`, telemetry off by default, LICENSE (MIT), `.env.example` | CI green; `app-release.apk` artifact built | Claude |
 | T2 | Install APK on a real phone, grant camera, see live pulse + breathing | Screen recording / screenshot with live numbers and SDK status RUNNING | 🔒 Vishal (Android 9+ phone; Presage key added as GitHub secret `SMARTSPECTRA_API_KEY`) |
 
 **Gate:** if T2 fails, stop other work and fix the bridge. Nothing else matters without live signals.
