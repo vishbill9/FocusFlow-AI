@@ -3,7 +3,8 @@
 ## 2026-12-27 — Nemotron answers accepted
 - diagnose-ai.sh (Vishal, on the server): Nemotron 3.5 Super answers in about 1-2 s, but the summary failed the exact-shape check and the coach reply was not JSON, so every call fell back to gemma4:31b.
 - Changed: answers are now read leniently but safely: first JSON object in the text (code fences or prose around it ignored), one wrapper key unwrapped, unknown keys dropped, lists cut to 3, a plain-text coach reply accepted. Every kept string still passes the length, medical-term, link, markup and canary checks. Prompts now spell out the JSON shape.
-- Tests: 99 passed locally, 100% line and branch coverage; ruff, format and mypy clean.
+- Tests: 99 passed locally, 100% line and branch coverage; ruff, format and mypy clean; Backend run 52018318741 green.
+- Live (Vishal's smoke.sh on f91b50e): summary and coach both answered by nemotron-3.5-super, fallback_used False, test user removed.
 
 ## 2026-12-26 — T8: app wired to the FocusFlow API (CI green)
 - Added: lib/core/api/{api_client,token_store,session_aggregate}.dart, lib/features/auth/{auth_controller,sign_in_screen,account_section}.dart, lib/features/ai_coach/data/focusflow_ai_service.dart, route `/sign-in`, Settings > Account (sign in, back up session totals, sign out, delete account); tests api_client_test.dart, session_aggregate_test.dart; dep flutter_secure_storage.
