@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.camera.core.Preview
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.asFlow
 import com.focusflow.ai.BuildConfig
 import com.presagetech.smartspectra.CameraSelection
 import com.presagetech.smartspectra.SmartSpectraConfig
@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -28,8 +27,11 @@ import kotlinx.coroutines.launch
  * - Sets imageOutputEnabled = false so raw bitmap frames are never forwarded to Flutter or stored.
  * - Requires runtime CAMERA permission before calling sdk.start().
  *
- * VERIFY_ON_SYNC: Confirm whether your installed SmartSpectra SDK version exposes
- * processingStatus / validationStatus / error / metrics as StateFlow or LiveData.
+ * - Turns SDK telemetry off unless the user opts in (the SDK default is on).
+ *
+ * Checked against com.presagetech:smartspectra:3.5.0 (javap, 26 Dec 2026):
+ * metrics, processingStatus, validationStatus and error are LiveData, so they
+ * are observed here through androidx.lifecycle.asFlow().
  */
 class SmartSpectraBridge(private val context: Context) {
 
@@ -41,6 +43,13 @@ class SmartSpectraBridge(private val context: Context) {
     private var initialized = false
     private var running = false
     private var authMode = "unconfigured"
+    private var telemetryEnabled = false
+
+    /** Sets SDK telemetry before the next [initialize]; off by default. */
+    fun setTelemetryEnabled(enabled: Boolean) {
+        telemetryEnabled = enabled
+        if (initialized) sdk.config.enableTelemetry = enabled
+    }
 
     private val sdk: SmartSpectraSdk
         get() = SmartSpectraSdk.shared
@@ -86,6 +95,8 @@ class SmartSpectraBridge(private val context: Context) {
             SmartSpectraConfig.breathingMetrics + SmartSpectraConfig.cardioMetrics
         // Disable redundant bitmap frames for performance and privacy.
         sdk.config.imageOutputEnabled = false
+        // SDK telemetry defaults to on; FocusFlow keeps it off unless the user opts in.
+        sdk.config.enableTelemetry = telemetryEnabled
         sdk.useCamera(CameraSelection.Front)
 
         initialized = authMode != "unconfigured"
@@ -184,49 +195,39 @@ class SmartSpectraBridge(private val context: Context) {
 
     private fun attachObservers() {
         observerJob?.cancel()
-        // If your SDK version exposes LiveData instead of Flow, replace collectLatest with observe(lifecycleOwner).
-        val owner = context as? LifecycleOwner
-        if (owner != null) {
-            observerJob = scope.launch {
-                launch {
-                    runCatching {
-                        sdk.processingStatus.collectLatest { status ->
-                            emitStatus(status.toString().lowercase())
-                        }
-                    }
+        observerJob = scope.launch {
+            launch {
+                sdk.processingStatus.asFlow().collect { status ->
+                    emitStatus(status.name.lowercase())
                 }
-                launch {
-                    runCatching {
-                        sdk.validationStatus.collectLatest { validation ->
-                            val code = validation.toString()
-                            emitEvent(
-                                hashMapOf(
-                                    "type" to "validationStatus",
-                                    "code" to code,
-                                    "message" to SmartSpectraMetricsMapper.validationHintForCode(code),
-                                    "timestamp" to System.currentTimeMillis(),
-                                )
-                            )
-                        }
-                    }
+            }
+            launch {
+                sdk.validationStatus.asFlow().collect { validation ->
+                    val code = validation.code.name
+                    emitEvent(
+                        hashMapOf(
+                            "type" to "validationStatus",
+                            "code" to code,
+                            "message" to validation.hint.ifBlank {
+                                SmartSpectraMetricsMapper.validationHintForCode(code)
+                            },
+                            "timestamp" to System.currentTimeMillis(),
+                        )
+                    )
                 }
-                launch {
-                    runCatching {
-                        sdk.metrics.collectLatest { metrics ->
-                            emitEvent(SmartSpectraMetricsMapper.mapMetrics(metrics))
-                        }
-                    }
+            }
+            launch {
+                sdk.metrics.asFlow().collect { metrics ->
+                    emitEvent(SmartSpectraMetricsMapper.mapMetrics(metrics))
                 }
-                launch {
-                    runCatching {
-                        sdk.error.collectLatest { err ->
-                            emitError(
-                                code = err.code.toString(),
-                                message = err.message ?: "SmartSpectra error occurred.",
-                                retryable = err.retryable,
-                            )
-                        }
-                    }
+            }
+            launch {
+                sdk.error.asFlow().collect { err ->
+                    emitError(
+                        code = err.code.name,
+                        message = err.message.ifBlank { "SmartSpectra error occurred." },
+                        retryable = err.retryable,
+                    )
                 }
             }
         }

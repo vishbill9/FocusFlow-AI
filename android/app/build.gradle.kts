@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -15,20 +14,16 @@ val smartSpectraApiKey: String =
     localProperties.getProperty("SMARTSPECTRA_API_KEY")
         ?: System.getenv("SMARTSPECTRA_API_KEY")
         ?: ""
-val smartSpectraVersion: String = (project.findProperty("smartSpectraVersion") as String?) ?: "3.4.0"
+val smartSpectraVersion: String = (project.findProperty("smartSpectraVersion") as String?) ?: "3.5.0"
 
 android {
     namespace = "com.focusflow.ai"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     buildFeatures {
@@ -39,7 +34,7 @@ android {
         applicationId = "com.focusflow.ai"
         // Presage SmartSpectra Android SDK requires API 28+ and arm64-v8a hardware.
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
@@ -65,13 +60,21 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.camera:camera-view:1.4.1")
+    // Versions match what SmartSpectra 3.5.0 itself depends on (its POM on Maven Central).
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.10.0")
+    implementation("androidx.camera:camera-view:1.6.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
-    // Presage SmartSpectra Android SDK (verify latest version/repo in Presage Portal).
+    // Presage SmartSpectra Android SDK (Maven Central, proprietary licence).
     implementation("com.presagetech:smartspectra:$smartSpectraVersion")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 flutter {
