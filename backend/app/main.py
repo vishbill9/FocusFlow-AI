@@ -7,7 +7,7 @@ from app.config import get_settings
 from app.errors import install_error_handlers
 from app.logging import configure_logging
 from app.middleware import RequestContextMiddleware
-from app.routes import auth, health, me, sessions
+from app.routes import ai, auth, health, me, sessions
 
 
 def create_app() -> FastAPI:
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(me.router)
     app.include_router(sessions.router)
+    app.include_router(ai.router)
     return app
 
 

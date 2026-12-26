@@ -10,14 +10,14 @@ from sqlalchemy import text
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.security import ALGORITHM, create_access_token, decode_access_token, verify_password
+from tests.helpers import truncate
 
 PW = "correct horse battery"
 
 
 @pytest.fixture(autouse=True)
 def clean(migrated: None) -> Iterator[None]:
-    with get_engine().begin() as conn:
-        conn.execute(text("TRUNCATE ff.users, ff.rate_limits CASCADE"))
+    truncate()
     yield
 
 

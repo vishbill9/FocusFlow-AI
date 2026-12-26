@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr("dev-only-secret-change-me-dev-only-secret")
     access_ttl_min: int = Field(default=15, ge=1, le=60)
     refresh_ttl_days: int = Field(default=7, ge=1, le=30)
+    # AI coach. Keys only from the server environment, never the app (H-SEC-2).
+    ollama_api_key: SecretStr | None = None
+    ollama_base_url: str = "https://ollama.com"
+    openrouter_api_key: SecretStr | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
 
     @model_validator(mode="after")
     def _prod_needs_real_secret(self) -> "Settings":

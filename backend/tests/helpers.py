@@ -10,7 +10,9 @@ PW = "correct horse battery"
 
 def truncate() -> None:
     with get_engine().begin() as conn:
-        conn.execute(text("TRUNCATE ff.users, ff.rate_limits CASCADE"))
+        # DELETE, not TRUNCATE ... CASCADE: a cascade would also empty ff.app_config.
+        conn.execute(text("DELETE FROM ff.users"))
+        conn.execute(text("TRUNCATE ff.rate_limits, ff.ai_requests"))
 
 
 def signup(client: TestClient, email: str, sync: bool = True) -> dict[str, str]:
