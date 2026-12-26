@@ -91,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
                     onTap: () => _pickMinutes(
                       context,
                       'Default Focus Duration',
-                      const [15, 25, 45, 50, 60],
+                      AppConstants.focusDurationPresetsMin,
                       (val) => settingsCtrl.updateDefaults(focusMinutes: val),
                     ),
                   ),

@@ -28,6 +28,10 @@ class AppConstants {
 
   // Focus defaults
   static const int defaultFocusMinutes = 25;
+
+  /// Session lengths offered as one-tap choices (Vishal, 26 Dec 2026).
+  /// "Custom" (1–180 min) stays available beside them.
+  static const List<int> focusDurationPresetsMin = [2, 5, 15, 25, 45];
   static const int defaultShortBreakMinutes = 5;
   static const int defaultLongBreakMinutes = 15;
   static const int defaultBreathingSeconds = 120;
