@@ -28,7 +28,7 @@ An Android focus timer that watches live camera signals (pulse, breathing, blink
 2. Live Monitoring: SDK preview, pulse rate, breathing rate, HRV (when the SDK reports it), validation hints (face position, light, motion).
 3. Focus session: timer that runs with or without the camera.
 4. Adaptive engine: personal baseline → sustained shift → optional cue (break / 4-4 breathing). Never auto-stops the timer.
-5. AI coach (OpenRouter via backend): session summary and chat, from aggregates only; labelled AI-made; regenerate; manual fallback.
+5. AI coach (Ollama Cloud via backend, Nemotron 3.5 Super): session summary and chat, from aggregates only; labelled AI-made; regenerate; manual fallback.
 6. Account sign-in (email + password) with a synthetic judge account.
 7. Backend: FastAPI + PostgreSQL in Docker, `/healthz`, rate limits, AI caps and kill switch.
 8. Admin dashboard (React + TS): sign-in, aggregate stats, AI usage, kill switch, model config.

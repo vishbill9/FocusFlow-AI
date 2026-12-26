@@ -28,11 +28,12 @@ Tests need a Postgres reachable at `FF_DATABASE_URL` (default `focusflow_test` o
 | Name | Where |
 |---|---|
 | `SMARTSPECTRA_API_KEY` | GitHub Actions secret (demo key, lowest limits) |
-| `OPENROUTER_API_KEY` | `/opt/focusflow/.env` on server; OpenRouter credit cap set |
+| `FF_OLLAMA_API_KEY` | `/opt/focusflow/.env` on server (from ollama.com/settings/keys) |
+| `FF_OPENROUTER_API_KEY` | optional, only if the provider is switched to OpenRouter |
 | `JWT_SECRET`, `POSTGRES_PASSWORD` | `/opt/focusflow/.env` |
 
 ## Health and uptime
 `GET /healthz` monitored by an external uptime check through judging (until 14 Jan 2027).
 
 ## After judging
-Rotate Presage and OpenRouter keys; lower caps; decide keep or shut down within a week (H-END-1/2).
+Rotate the Presage and Ollama keys; lower caps; decide keep or shut down within a week (H-END-1/2).

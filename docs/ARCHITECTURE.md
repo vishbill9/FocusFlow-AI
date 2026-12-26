@@ -21,7 +21,7 @@ flowchart LR
     ADM["Admin SPA (React + TS, Vite)\nstatic, served by Caddy/nginx"]
     API --> PG
   end
-  OR["OpenRouter"]
+  OR["Ollama Cloud (default)\nor OpenRouter"]
   PRE["Presage servers\n(key check, credits, telemetry)"]
   UI -- "HTTPS JSON: login, session aggregates, coach chat" --> API
   ADM -- "HTTPS JSON (admin role)" --> API
@@ -55,13 +55,13 @@ Checked 26 Dec 2026 against Presage's docs, the Presage-Security/SmartSpectra re
 ## 3. Key design decisions
 1. **Own Kotlin bridge, not the community plugin.** One small file set we can read and fix; pinned to the official AAR; no third-party wrapper between judges and the SDK.
 2. **Vitals stay on the phone.** The backend only ever stores per-session aggregates, and only if the user opts in. No raw camera data leaves the phone through our code.
-3. **AI through the backend only.** OpenRouter key lives on the server. The model gets aggregates and the user's text wrapped as data, never instructions. Caps, kill switch and a template fallback.
+3. **AI through the backend only.** The Ollama Cloud key (or optional OpenRouter key) lives on the server. Primary model `nemotron-3.5-super`, fallback `gemma4:31b`. The model gets aggregates and the user's text wrapped as data, never instructions. Caps, kill switch and a template fallback.
 4. **Admin sees aggregates, never a person's vitals.** Admin pages show counts, AI usage and config.
 5. **One VPS, Docker Compose.** API + Postgres + admin static site behind the existing Traefik on srv1857116, same pattern as earlier apps.
 
 ## 4. Request flows
 - **Live session:** Flutter → `initialize` → `start` → EventChannel metrics → adaptive engine → SQLite. No network calls from our code.
-- **End of session:** Flutter builds aggregates → (opt-in) `POST /api/v1/sessions` → `POST /api/v1/ai/session-summary` → FastAPI checks caps → OpenRouter (timeout 20 s, 1 retry, fallback model) → schema-validated JSON → app shows "AI-made" card.
+- **End of session:** Flutter builds aggregates → (opt-in) `POST /api/v1/sessions` → `POST /api/v1/ai/session-summary` → FastAPI checks caps → Ollama Cloud (timeout 20 s, 1 retry, fallback model) → schema-validated JSON → app shows "AI-made" card.
 - **Admin:** browser → `/api/v1/admin/*` (role=admin) → aggregate SQL views.
 
 ## 5. Security baseline

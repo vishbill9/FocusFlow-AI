@@ -24,7 +24,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 | T3 ✓ | `backend/` FastAPI skeleton: config, structured JSON logs + request id, `/healthz`, Postgres via SQLAlchemy + Alembic, Docker Compose (api, db), pytest + ruff + mypy strict | `docker compose up` → `/healthz` ok; pytest green in CI |
 | T4 ✓ | Auth: register/login/refresh/logout, Argon2id, JWT, rate limits table | tests: happy path, wrong password, expired/revoked refresh, rate limit 429 |
 | T5 ✓ | Sessions + consents + /me (owner scoped, sync opt-in) | tests incl. other-user 404 and sync-disabled 409 |
-| T6 | AI routes: OpenRouter helper (timeout, 1 retry + jitter, fallback model, schema validation), caps, kill switch, template fallback, `ai_requests` logging without text | tests with mocked OpenRouter: success, timeout→fallback, bad JSON→template, kill switch 503, 5 prompt-injection cases |
+| T6 ✓ | AI routes (Ollama Cloud, Nemotron 3.5 Super; OpenRouter switchable): provider helper (timeout, 1 retry + jitter, fallback model, schema validation), caps, kill switch, template fallback, `ai_requests` logging without text | tests with mocked OpenRouter: success, timeout→fallback, bad JSON→template, kill switch 503, 5 prompt-injection cases |
 | T7 | Deploy to srv1857116 behind Traefik (`ff-api.<host>`), uptime check on `/healthz` | public `/healthz` 200 over HTTPS |
 
 ## Phase C — Integration (27 Dec, daytime)
@@ -54,6 +54,6 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 |---|---|---|
 | Android 9+ phone (arm64) | T2, T13 | 🔒 confirm |
 | Presage API key as GitHub Actions secret (not in chat) | T1 build with key, T2 | 🔒 |
-| OpenRouter key on server `.env` (spend cap set on OpenRouter) | T6–T7 | 🔒 |
+| Ollama Cloud key in server `.env` as `FF_OLLAMA_API_KEY`; confirm model names with `GET https://ollama.com/api/tags` | T7 | 🔒 |
 | Hostnames on srv1857116 | T7, T11 | propose `ff-api.srv1857116.hstgr.cloud`, `ff-admin.srv1857116.hstgr.cloud` |
 | Whether vitals are computed on-device | Consent text | check in T2 with airplane mode after start |

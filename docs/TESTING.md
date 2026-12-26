@@ -7,7 +7,7 @@ Status: v0.2 · 26 Dec 2026
 | Flutter | `flutter analyze`, `flutter test` | adaptive engine, baseline, AI payload sanitiser, models, API client | CI on every push |
 | Kotlin bridge | Gradle `assembleRelease` | compiles against the real SDK AAR | CI |
 | Device | manual checklist (below) | live SDK signals | before T2 ✓ |
-| Backend | pytest + httpx, coverage ≥ 80% lines / 60% branches on `app/` | auth, owner scope, sessions, AI helper (mocked OpenRouter), caps, kill switch, injection cases | CI |
+| Backend | pytest + httpx, coverage ≥ 80% lines / 60% branches on `app/` | auth, owner scope, sessions, AI helper (fake provider; Ollama Cloud and OpenRouter request shapes over a fake HTTP layer), caps, kill switch, injection cases | CI |
 | Backend static | ruff, mypy --strict, pip-audit, gitleaks | | CI |
 | Admin | Vitest, Playwright smoke + axe | login → overview → kill switch | CI |
 

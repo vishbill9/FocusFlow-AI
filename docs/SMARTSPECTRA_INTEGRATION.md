@@ -101,4 +101,4 @@ Embeds a native AndroidX CameraX `PreviewView` and binds `surfaceProvider` to `S
    ```
    `android/local.properties` is in `.gitignore` and must never be committed.
 2. Or use OAuth by placing `presage_services.xml` in `android/app/src/main/res/xml/` (also add to `.gitignore` if containing environment-specific credentials).
-3. Raw camera frames are never saved to disk and never transmitted to OpenRouter or any third-party AI provider.
+3. Raw camera frames are never saved to disk and never transmitted to Ollama, OpenRouter or any other AI provider.

@@ -44,7 +44,7 @@ Status: v0.2 · 26 Dec 2026 · Base: `https://<api-host>/api/v1` · JSON only ·
 
 `SessionAggregate`: `{id, started_at, ended_at, target_min, focus_sec, breaks_taken, cues_shown, cues_accepted, valid_readings, pulse_mean?, pulse_min?, pulse_max?, breath_mean?, breath_min?, breath_max?, hrv_rmssd_mean?, blink_per_min?, used_demo_mode}`. Ranges enforced (pulse 30–220, breath 4–60).
 
-## AI (OpenRouter behind the server)
+## AI (Ollama Cloud behind the server; OpenRouter switchable)
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/ai/session-summary` | `{session: SessionAggregate, recent?: [SessionAggregate] (≤7)}` | `AiSummary` |
@@ -53,7 +53,9 @@ Status: v0.2 · 26 Dec 2026 · Base: `https://<api-host>/api/v1` · JSON only ·
 `AiSummary` (validated before return): `{headline (≤90), observations: [string ≤140] (≤3), suggestions: [string ≤140] (≤3), ai_made: true, model, fallback_used, disclaimer: "Wellness guidance only, not medical advice."}`.
 Failure → 200 with `{template: true, ...}` built from rules (H-AIX-4), or 503 `ai_disabled` when the kill switch is off.
 Limits: per user 20/day, per IP 60/day (configurable), max input 4 KB, monthly budget cap.
-Compatible with the existing app paths `/api/v1/session-summary` and `/api/v1/coach-chat` (kept as aliases until the app is switched).
+Both routes need a valid access token and a granted `ai_coach` consent (else 403 `consent_required`). The old Node proxy paths are not kept: the app switches to these in T8.
+Errors: 503 `ai_disabled` (kill switch), 429 `daily_ai_limit` / `monthly_ai_limit` / `rate_limited` (per-IP).
+Models (in `ff.app_config`, changeable without redeploy): provider `ollama_cloud`, primary `nemotron-3.5-super`, fallback `gemma4:31b`. Ollama Cloud call: `POST https://ollama.com/api/chat`, `Authorization: Bearer $FF_OLLAMA_API_KEY`, `format` = the JSON schema, `stream: false`, `think: false`.
 
 ## Admin (role = admin)
 | Method | Path | Response |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — T6: AI coach on Ollama Cloud (CI green)
+- Vishal chose Ollama Cloud with "latest NVIDIA Nemotron": primary `nemotron-3.5-super` (Ollama library, newest Nemotron listed 26 Dec), fallback `gemma4:31b` (named in Ollama's cloud docs). OpenRouter kept as a switchable provider.
+- Added: backend/app/ai/{provider,prompts,service,templates}.py, app/routes/ai.py, migration 0002 (provider, monthly_request_cap, model defaults), tests/test_ai.py; dep httpx.
+- Behaviour: `POST /api/v1/ai/session-summary`, `POST /api/v1/ai/coach-chat`; consent `ai_coach` required; kill switch 503; per-user daily, per-IP daily and monthly caps 429; empty or reasoning-only answers, bad JSON, leaked prompt, medical terms, links or markup → next model, then template; usage rows hold model, tokens and latency only.
+- Tests: Backend run 51984429272 — 88 passed, 100% line and branch coverage (includes 6 prompt-injection/unsafe-output cases and an empty-answer case); ruff, mypy --strict, pip-audit clean; Docker smoke test ok.
+- Not verified: a live call to Ollama Cloud (needs Vishal's key on the server, T7). Model names should be confirmed with `GET https://ollama.com/api/tags` then.
+
 ## 2026-12-26 — T5: sessions, consents, account (CI green)
 - Added: backend/app/schemas.py, app/services/sessions.py, app/services/account.py, app/routes/sessions.py, app/jobs.py (`python -m app.jobs purge`), tests/helpers.py, tests/test_sessions.py, tests/test_account.py. Changed: app/routes/me.py, app/main.py.
 - Behaviour: `PUT /api/v1/sessions/{id}` stores per-session aggregates only, needs `cloud_sync_enabled` (else 409 `sync_disabled`), 120 writes/h per user; other users' sessions return 404 on every route; delete works with sync off. Consents are append-only, `GET /api/v1/me/consents` returns the latest per kind. `GET /api/v1/me/export` returns profile, consents, sessions and AI outputs (no hashes). `DELETE /api/v1/me` → 202, sign-in stops at once, rows purged after 7 days by the job.
