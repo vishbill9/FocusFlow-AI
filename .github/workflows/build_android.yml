@@ -98,7 +98,9 @@ jobs:
             DART_DEFINES="--dart-define=AI_PROXY_URL=${AI_PROXY_URL}"
           fi
           echo "Building APK ($BUILD_TYPE)..."
-          flutter build apk --"${BUILD_TYPE}" ${DART_DEFINES}
+          # arm64 only: the SmartSpectra SDK ships no 32-bit ARM engine, and this
+          # roughly halves the download.
+          flutter build apk --"${BUILD_TYPE}" --target-platform android-arm64 ${DART_DEFINES}
 
       # Actions artifact storage on this account is full, so the APK goes to a
       # rolling pre-release per branch instead (releases don't use that quota).
