@@ -5,11 +5,13 @@ import '../../biometrics/domain/biometric_models.dart';
 import '../../focus/domain/focus_models.dart';
 import '../../focus/presentation/focus_controller.dart';
 import '../../settings/presentation/settings_controller.dart';
-import '../data/openrouter_proxy_service.dart';
+import '../../../core/api/session_aggregate.dart';
+import '../../auth/auth_controller.dart';
+import '../data/focusflow_ai_service.dart';
 import '../domain/ai_models.dart';
 
-final aiProxyServiceProvider = Provider<OpenRouterProxyService>(
-  (ref) => OpenRouterProxyService(),
+final aiServiceProvider = Provider<FocusFlowAiService>(
+  (ref) => FocusFlowAiService(ref.watch(apiClientProvider)),
 );
 
 class AiCoachState {
@@ -57,7 +59,7 @@ class AiCoachController extends StateNotifier<AiCoachState> {
         id: _uuid.v4(),
         sessionId: session.id,
         summary:
-            'AI data sharing is disabled. Enable "AI Data-Sharing Consent" in Settings to request summaries via OpenRouter.',
+            'AI data sharing is off. Turn on "AI Data-Sharing Consent" in Settings to get AI summaries.',
         patterns: const ['No session data was sent to any external AI provider.'],
         recommendations: const [
           'Review privacy disclosures in Settings anytime.',
@@ -67,7 +69,7 @@ class AiCoachController extends StateNotifier<AiCoachState> {
     }
 
     state = state.copyWith(isLoading: true);
-    final insight = await _ref.read(aiProxyServiceProvider).generateSessionSummary(
+    final insight = await _ref.read(aiServiceProvider).generateSessionSummary(
           session: session,
           readings: readings,
         );
@@ -95,7 +97,7 @@ class AiCoachController extends StateNotifier<AiCoachState> {
         id: _uuid.v4(),
         role: 'assistant',
         content:
-            'AI data sharing is currently turned off in Settings. Turn on AI Data-Sharing Consent if you would like to send anonymized session summaries (never raw video) to OpenRouter.',
+            'AI data sharing is off in Settings. Turn on AI Data-Sharing Consent to send session totals (never video) to the FocusFlow AI coach.',
         createdAt: DateTime.now(),
       );
       state = state.copyWith(messages: [...state.messages, userMsg, notice]);
@@ -107,21 +109,20 @@ class AiCoachController extends StateNotifier<AiCoachState> {
       isLoading: true,
     );
 
-    final recentPayloads = <StructuredSessionPayload>[];
     final history = _ref.read(focusHistoryProvider).valueOrNull ?? const [];
-    for (final s in history.take(3)) {
-      recentPayloads.add(OpenRouterProxyService.buildPayload(s, const []));
-    }
+    final context = history.isEmpty
+        ? null
+        : buildSessionAggregate(history.first, const []);
 
-    final replyText = await _ref.read(aiProxyServiceProvider).sendCoachQuestion(
+    final reply = await _ref.read(aiServiceProvider).sendCoachQuestion(
           question: trimmed,
-          recentSessions: recentPayloads,
+          context: context,
         );
-
     final assistantMsg = CoachMessage(
       id: _uuid.v4(),
       role: 'assistant',
-      content: replyText,
+      content: reply.text,
+      aiMade: reply.aiMade,
       createdAt: DateTime.now(),
     );
 

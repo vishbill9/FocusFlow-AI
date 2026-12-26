@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/ai_coach/presentation/ai_coach_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/auth/sign_in_screen.dart';
 import '../../features/biometrics/presentation/live_monitoring_screen.dart';
 import '../../features/focus/presentation/active_focus_screen.dart';
 import '../../features/focus/presentation/focus_setup_screen.dart';
@@ -33,6 +34,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (_, __) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/sign-in',
+      builder: (_, __) => const SignInScreen(),
     ),
     GoRoute(
       path: '/focus/active',

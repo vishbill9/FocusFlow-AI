@@ -87,9 +87,9 @@ class _PermissionsConsentScreenState
                   _DisclosureRow(
                     icon: Icons.cloud_outlined,
                     color: AppColors.warning,
-                    title: 'External AI Provider (OpenRouter)',
+                    title: 'FocusFlow AI coach (optional)',
                     detail:
-                        'Only if opted in below, anonymized session summaries (duration, breaks, signal quality, optional averages) are sent via a secure backend proxy.',
+                        'Only if you opt in below and sign in, session totals (duration, breaks, signal quality, average pulse and breathing) go to the FocusFlow server, which asks an AI model for tips. Never video.',
                   ),
                 ],
               ),
@@ -120,7 +120,7 @@ class _PermissionsConsentScreenState
                     controlAffinity: ListTileControlAffinity.leading,
                     activeColor: AppColors.accentSecondary,
                     title: const Text(
-                      'Optional: Allow sending structured session summaries to OpenRouter AI for coaching.',
+                      'Optional: Send session totals (never video) to the FocusFlow AI coach.',
                       style: TextStyle(fontSize: 13.5),
                     ),
                   ),

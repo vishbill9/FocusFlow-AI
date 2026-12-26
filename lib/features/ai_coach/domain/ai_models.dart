@@ -1,50 +1,4 @@
-/// Structured, privacy-safe models for AI Coach & session summaries.
-class StructuredSessionPayload {
-  const StructuredSessionPayload({
-    required this.sessionDurationMinutes,
-    required this.completed,
-    required this.breaksTaken,
-    required this.signalQuality,
-    required this.pulseAvailable,
-    required this.breathingAvailable,
-    required this.hrvAvailable,
-    this.avgPulse,
-    this.avgBreathingRate,
-    this.avgHrvRmssd,
-  });
-
-  final int sessionDurationMinutes;
-  final bool completed;
-  final int breaksTaken;
-  final String signalQuality; // good | fair | poor | none
-  final bool pulseAvailable;
-  final bool breathingAvailable;
-  final bool hrvAvailable;
-  final double? avgPulse;
-  final double? avgBreathingRate;
-  final double? avgHrvRmssd;
-
-  /// Produces the exact anonymized JSON schema required by PRD Section 10.
-  /// Never includes raw video, images, or facial data.
-  Map<String, dynamic> toJson() {
-    return {
-      'session_duration_minutes': sessionDurationMinutes,
-      'completed': completed,
-      'breaks_taken': breaksTaken,
-      'signal_quality': signalQuality,
-      'available_measurements': {
-        'pulse': pulseAvailable,
-        'breathing': breathingAvailable,
-        'hrv': hrvAvailable,
-      },
-      if (pulseAvailable && avgPulse != null) 'avg_pulse': avgPulse,
-      if (breathingAvailable && avgBreathingRate != null)
-        'avg_breathing_rate': avgBreathingRate,
-      if (hrvAvailable && avgHrvRmssd != null) 'avg_hrv_rmssd': avgHrvRmssd,
-    };
-  }
-}
-
+/// Privacy-safe AI Coach and session-summary models.
 class AiInsight {
   const AiInsight({
     required this.id,
@@ -53,6 +7,9 @@ class AiInsight {
     required this.patterns,
     required this.recommendations,
     required this.createdAt,
+    this.aiMade = false,
+    this.model,
+    this.disclaimer = 'Wellness guidance only, not medical advice.',
   });
 
   final String id;
@@ -61,6 +18,11 @@ class AiInsight {
   final List<String> patterns;
   final List<String> recommendations;
   final DateTime createdAt;
+
+  /// True only when a model wrote it (H-AIX-2); false for template or offline text.
+  final bool aiMade;
+  final String? model;
+  final String disclaimer;
 }
 
 class CoachMessage {
@@ -70,6 +32,7 @@ class CoachMessage {
     required this.content,
     this.sessionId,
     required this.createdAt,
+    this.aiMade = false,
   });
 
   final String id;
@@ -77,6 +40,9 @@ class CoachMessage {
   final String content;
   final String? sessionId;
   final DateTime createdAt;
+
+  /// True when a model wrote this reply (shown as "AI-made").
+  final bool aiMade;
 
   bool get isUser => role == 'user';
 }

@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/api/api_client.dart';
+import '../../../core/api/session_aggregate.dart';
 import '../../adaptive_engine/domain/adaptive_focus_engine.dart';
 import '../../adaptive_engine/domain/adaptive_models.dart';
 import '../../biometrics/domain/biometric_models.dart';
 import '../../biometrics/presentation/biometric_controller.dart';
+import '../../auth/auth_controller.dart';
 import '../data/focus_repository.dart';
 import '../domain/focus_models.dart';
 
@@ -224,6 +227,20 @@ class FocusSessionController extends StateNotifier<ActiveFocusState> {
     );
   }
 
+  /// Uploads the session totals (never readings or video) when the person is
+  /// signed in and has turned on cloud sync. A failure leaves it on the phone.
+  Future<void> _syncToCloud(
+      FocusSession session, List<BiometricReading> readings) async {
+    if (_ref.read(authProvider).user?.cloudSyncEnabled != true) return;
+    try {
+      await _ref
+          .read(apiClientProvider)
+          .putSession(session.id, buildSessionAggregate(session, readings));
+    } on ApiException {
+      // Kept locally; the session list on the phone is the source of truth.
+    }
+  }
+
   Future<FocusSession> finishSession({bool completed = false}) async {
     _timer?.cancel();
     final now = DateTime.now();
@@ -250,6 +267,7 @@ class FocusSessionController extends StateNotifier<ActiveFocusState> {
     } catch (_) {
       // Allow completion screen to render even if local storage is unavailable.
     }
+    unawaited(_syncToCloud(session, List.of(_sessionReadings)));
 
     _ref.read(biometricControllerProvider.notifier).setActiveSessionId(null);
 

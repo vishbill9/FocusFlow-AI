@@ -215,23 +215,41 @@ class _SessionCompletionScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.auto_awesome_rounded,
                           color: AppColors.accentPrimary,
                           size: 18,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI Session Summary',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _insight!.aiMade
+                                ? 'AI Session Summary'
+                                : 'Session Summary',
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                        if (_insight!.aiMade)
+                          TextButton(
+                            onPressed: _loadingInsight ? null : _requestSummary,
+                            child: const Text('Regenerate'),
+                          ),
                       ],
+                    ),
+                    Text(
+                      _insight!.aiMade
+                          ? 'AI-made${_insight!.model != null ? ' (${_insight!.model})' : ''}. ${_insight!.disclaimer}'
+                          : 'Made on your phone from your session numbers. ${_insight!.disclaimer}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Text(

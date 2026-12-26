@@ -19,30 +19,14 @@ on:
           - debug
 
 jobs:
-  proxy-test:
-    name: Test OpenRouter Proxy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Run proxy syntax check and unit tests
-        working-directory: backend_proxy
-        run: |
-          node --check server.js
-          node --check promptBuilder.js
-          npm test
-
   build-android:
     name: Analyze, Test & Build APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    needs: proxy-test
     env:
       SMARTSPECTRA_API_KEY: ${{ secrets.SMARTSPECTRA_API_KEY }}
-      AI_PROXY_URL: ${{ vars.AI_PROXY_URL || secrets.AI_PROXY_URL || '' }}
+      API_BASE_URL: ${{ vars.API_BASE_URL || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -96,8 +80,8 @@ jobs:
         run: |
           BUILD_TYPE="${{ inputs.build_type || 'release' }}"
           DART_DEFINES=""
-          if [ -n "${AI_PROXY_URL}" ]; then
-            DART_DEFINES="--dart-define=AI_PROXY_URL=${AI_PROXY_URL}"
+          if [ -n "${API_BASE_URL}" ]; then
+            DART_DEFINES="--dart-define=API_BASE_URL=${API_BASE_URL}"
           fi
           echo "Building APK ($BUILD_TYPE)..."
           # arm64 only: the SmartSpectra SDK ships no 32-bit ARM engine, and this

@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/focusflow_widgets.dart';
 import '../../ai_coach/presentation/ai_coach_controller.dart';
 import '../../analytics/data/analytics_repository.dart';
+import '../../auth/account_section.dart';
+import '../../auth/auth_controller.dart';
 import '../../biometrics/presentation/biometric_controller.dart';
 import '../../focus/presentation/focus_controller.dart';
 import 'settings_controller.dart';
@@ -122,6 +124,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 18),
+            const _SectionHeader('Account'),
+            const AccountSection(),
+            const SizedBox(height: 18),
             const _SectionHeader('Privacy & Data Controls'),
             GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -152,11 +157,14 @@ class SettingsScreen extends ConsumerWidget {
                     secondary: const Icon(Icons.auto_awesome_outlined),
                     title: const Text('AI Data-Sharing Consent'),
                     subtitle: const Text(
-                      'Share anonymized session summaries with OpenRouter',
+                      'Share session totals (never video) with the AI coach',
                       style: TextStyle(fontSize: 12),
                     ),
                     value: settings.aiDataSharingEnabled,
-                    onChanged: (v) => settingsCtrl.setAiDataSharing(v),
+                    onChanged: (v) {
+                      settingsCtrl.setAiDataSharing(v);
+                      ref.read(authProvider.notifier).syncAiConsent(v);
+                    },
                   ),
                   const Divider(height: 1, color: AppColors.borderSubtle),
                   SwitchListTile(

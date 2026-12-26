@@ -72,7 +72,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'AI data sharing is off. Enable it in Settings to send structured session summaries (never video) to OpenRouter.',
+                          'AI data sharing is off. Enable it in Settings to send session totals (never video) to the FocusFlow AI coach.',
                           style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                       ),
@@ -156,13 +156,30 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                                 ? null
                                 : Border.all(color: AppColors.borderSubtle),
                           ),
-                          child: Text(
-                            msg.content,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 14,
-                              height: 1.4,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                msg.content,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 14,
+                                  height: 1.4,
+                                ),
+                              ),
+                              if (!msg.isUser && msg.aiMade)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    'AI-made. Wellness guidance only, not medical advice.',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),

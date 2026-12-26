@@ -20,11 +20,14 @@ class AppConstants {
   static const String smartSpectraPreviewViewType =
       'com.focusflow.ai/smartspectra/preview';
 
-  // AI proxy endpoint injected at build time via --dart-define=AI_PROXY_URL=...
-  static const String aiProxyUrl = String.fromEnvironment(
-    'AI_PROXY_URL',
-    defaultValue: 'http://10.0.2.2:8787',
+  // FocusFlow backend (FastAPI). Override with --dart-define=API_BASE_URL=...
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://ff-api.srv1857116.hstgr.cloud',
   );
+
+  // Consent kinds and version as the backend records them.
+  static const String serverConsentVersion = '1.0.0';
 
   // Focus defaults
   static const int defaultFocusMinutes = 25;
