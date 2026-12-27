@@ -93,3 +93,26 @@ class MePatch(Strict):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None
     ) = None
     cloud_sync_enabled: bool | None = None
+
+
+ModelName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._:-]{1,63}$")]
+
+
+class AdminConfigPatch(Strict):
+    """Fields an admin may change; anything else is rejected."""
+
+    ai_enabled: bool | None = None
+    provider: Literal["ollama_cloud", "openrouter"] | None = None
+    primary_model: ModelName | None = None
+    fallback_model: ModelName | None = None
+    ai_timeout_ms: Annotated[int, Field(ge=2000, le=60000)] | None = None
+    per_user_daily_ai: Annotated[int, Field(ge=0, le=500)] | None = None
+    per_ip_daily_ai: Annotated[int, Field(ge=0, le=2000)] | None = None
+    monthly_budget_usd: Annotated[float, Field(ge=0, le=1000)] | None = None
+    monthly_request_cap: Annotated[int, Field(ge=0, le=100000)] | None = None
+
+    @model_validator(mode="after")
+    def _no_nulls(self) -> Self:
+        if any(getattr(self, k) is None for k in self.model_fields_set):
+            raise ValueError("fields may be left out but not set to null")
+        return self

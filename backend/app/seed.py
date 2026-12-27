@@ -1,4 +1,5 @@
-"""Synthetic judge account with sample sessions. Run: python -m app.seed judge [--new-password]
+"""Seed accounts. Run: python -m app.seed judge [--new-password]
+                     python -m app.seed admin EMAIL [--new-password]
 
 The account is marked is_synthetic: it holds made-up data only, can't be deleted
 through the API, and gets a larger daily AI allowance so several judges can share it.
@@ -111,17 +112,54 @@ def seed_judge(new_password: bool = False) -> tuple[uuid.UUID, str | None]:
     return uid, password
 
 
+def ensure_admin(email: str, new_password: bool) -> str | None:
+    """Create an admin account, or give an existing account the admin role."""
+    password = secrets.token_urlsafe(16) if new_password else None
+    with get_engine().begin() as conn:
+        uid = conn.execute(
+            text("SELECT id FROM ff.users WHERE email = :e"), {"e": email}
+        ).scalar_one_or_none()
+        if uid is None:
+            password = password or secrets.token_urlsafe(16)
+            conn.execute(
+                text(
+                    "INSERT INTO ff.users (id, email, password_hash, display_name, role) "
+                    "VALUES (:id, :e, :p, 'Admin', 'admin')"
+                ),
+                {"id": uuid.uuid4(), "e": email, "p": hash_password(password)},
+            )
+            return password
+        conn.execute(text("UPDATE ff.users SET role = 'admin' WHERE id = :id"), {"id": uid})
+        if password:
+            conn.execute(
+                text("UPDATE ff.users SET password_hash = :p WHERE id = :id"),
+                {"id": uid, "p": hash_password(password)},
+            )
+    return password
+
+
+USAGE = "usage: python -m app.seed judge [--new-password] | admin EMAIL [--new-password]"
+
+
 def main(argv: list[str]) -> int:
     """Entry point."""
     args = argv[1:]
-    if not args or args[0] != "judge" or set(args[1:]) - {"--new-password"}:
-        print("usage: python -m app.seed judge [--new-password]", file=sys.stderr)
+    new_password = "--new-password" in args
+    rest = [a for a in args if a != "--new-password"]
+    if rest == ["judge"]:
+        _, password = seed_judge(new_password)
+        print(f"Judge account: {JUDGE_EMAIL} (7 sample sessions, all marked as demo data)")
+        hint = "Keep it for the DEV post's test credentials. It is not shown again."
+    elif len(rest) == 2 and rest[0] == "admin" and "@" in rest[1]:  # noqa: PLR2004
+        password = ensure_admin(rest[1].strip().lower(), new_password)
+        print(f"Admin account: {rest[1].strip().lower()}")
+        hint = "Use it to sign in to the admin dashboard. Keep it private."
+    else:
+        print(USAGE, file=sys.stderr)
         return 2
-    _, password = seed_judge("--new-password" in args)
-    print(f"Judge account: {JUDGE_EMAIL} (7 sample sessions, all marked as demo data)")
     if password:
         print(f"Password: {password}")
-        print("Keep it for the DEV post's test credentials. It is not shown again.")
+        print(hint)
     else:
         print("Password unchanged. Add --new-password to set a new one.")
     return 0
