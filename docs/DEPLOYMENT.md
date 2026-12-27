@@ -34,6 +34,10 @@ Tests need a Postgres reachable at `FF_DATABASE_URL` (default `focusflow_test` o
 | `FF_OPENROUTER_API_KEY` | optional, only if the provider is switched to OpenRouter |
 | `JWT_SECRET`, `POSTGRES_PASSWORD` | `/opt/focusflow/.env` |
 
+## Judge account
+
+On the server, from `/opt/focusflow`: `sh app/deploy/judge.sh` creates `judge@example.com` with 7 made-up sessions and prints its password once (`--new-password` sets a new one). The account is marked synthetic, can't be deleted through the API, and has 5× the daily AI allowance. Put the email and password in the DEV post's test credentials only.
+
 ## Health and uptime
 `GET /healthz` monitored by an external uptime check through judging (until 14 Jan 2027).
 

@@ -14,6 +14,8 @@ from app.ai.provider import ChatResult, Prompt, ProviderError, call_with_retry, 
 from app.db import get_engine
 
 log = logging.getLogger("focusflow.ai")
+# The synthetic judge account is shared by several judges, so it gets a larger daily cap.
+SHARED_ACCOUNT_FACTOR = 5
 
 
 class AiDisabled(Exception):
@@ -80,15 +82,17 @@ def has_ai_consent(user_id: uuid.UUID) -> bool:
 def check_caps(cfg: AiConfig, user_id: uuid.UUID) -> None:
     """Raise LimitReached when the user's daily cap or the monthly caps are used up."""
     with get_engine().connect() as conn:
-        today, month_calls, month_cost = conn.execute(
+        today, month_calls, month_cost, synthetic = conn.execute(
             text(
                 "SELECT count(*) FILTER (WHERE user_id = :u AND created_at > now() - interval "
-                "'1 day'), count(*), coalesce(sum(cost_usd), 0) FROM ff.ai_requests "
+                "'1 day'), count(*), coalesce(sum(cost_usd), 0), (SELECT is_synthetic FROM "
+                "ff.users WHERE id = :u) FROM ff.ai_requests "
                 "WHERE created_at >= date_trunc('month', now())"
             ),
             {"u": user_id},
         ).one()
-    if today >= cfg.per_user_daily_ai:
+    daily = cfg.per_user_daily_ai * (SHARED_ACCOUNT_FACTOR if synthetic else 1)
+    if today >= daily:
         raise LimitReached("daily_ai_limit")
     if month_calls >= cfg.monthly_request_cap or float(month_cost) >= cfg.monthly_budget_usd:
         raise LimitReached("monthly_ai_limit")

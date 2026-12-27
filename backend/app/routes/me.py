@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 
 from app.deps import CurrentUser
 from app.routes.auth import UserOut, user_out
@@ -48,5 +48,8 @@ def export(user: CurrentUser) -> dict[str, Any]:
 @router.delete("", status_code=202, response_class=Response)
 def delete_me(user: CurrentUser) -> Response:
     """Delete the account: sign-in stops now; data is removed within 7 days."""
-    account.request_deletion(user.id)
+    try:
+        account.request_deletion(user.id)
+    except account.DemoAccount:
+        raise HTTPException(403, "demo_account") from None
     return Response(status_code=202)

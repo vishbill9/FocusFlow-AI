@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 — T9: synthetic judge account
+- Added: backend/app/seed.py (`python -m app.seed judge [--new-password]`), deploy/judge.sh, tests/test_seed.py.
+- Behaviour: creates judge@example.com (is_synthetic, cloud sync on, consents camera/cloud/AI on, SDK telemetry off) with a random password printed once, plus 7 made-up sessions (all `used_demo_mode: true`, stable ids so a re-run replaces them). `DELETE /api/v1/me` on this account → 403 `demo_account`; its daily AI cap is 5× the normal one because judges share it. The app shows a plain message for `demo_account`.
+- Tests: 105 passed locally, 100% line and branch coverage; ruff, format, mypy clean.
+
 ## 2026-12-27 — Nemotron answers accepted
 - diagnose-ai.sh (Vishal, on the server): Nemotron 3.5 Super answers in about 1-2 s, but the summary failed the exact-shape check and the coach reply was not JSON, so every call fell back to gemma4:31b.
 - Changed: answers are now read leniently but safely: first JSON object in the text (code fences or prose around it ignored), one wrapper key unwrapped, unknown keys dropped, lists cut to 3, a plain-text coach reply accepted. Every kept string still passes the length, medical-term, link, markup and canary checks. Prompts now spell out the JSON shape.

@@ -91,9 +91,18 @@ def export(user_id: uuid.UUID) -> dict[str, Any]:
         }
 
 
+class DemoAccount(Exception):
+    """The shared synthetic judge account can't be deleted through the API."""
+
+
 def request_deletion(user_id: uuid.UUID) -> None:
     """Soft-delete now (sign-in stops, tokens revoked); purge() removes the rows later."""
     with get_engine().begin() as conn:
+        synthetic = conn.execute(
+            text("SELECT is_synthetic FROM ff.users WHERE id = :u"), {"u": user_id}
+        ).scalar_one_or_none()
+        if synthetic:
+            raise DemoAccount
         conn.execute(
             text("UPDATE ff.users SET deleted_at = now() WHERE id = :u AND deleted_at IS NULL"),
             {"u": user_id},

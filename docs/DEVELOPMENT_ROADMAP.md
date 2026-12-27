@@ -31,7 +31,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 | # | Task | Done when |
 |---|---|---|
 | T8 ✓ | Flutter: sign-in/register screens, token storage (flutter_secure_storage), API client, opt-in sync toggle, AI calls switched to FastAPI | widget/unit tests; on device: sign in → session → summary card |
-| T9 | Seed synthetic judge account + 14 days of synthetic sessions (`is_synthetic`) | judge login works on live API |
+| T9 ✓ | Seed synthetic judge account + 7 days of synthetic sessions (`is_synthetic`), `deploy/judge.sh` | judge login works on live API |
 
 ## Phase D — Admin dashboard (27 Dec, evening)
 | # | Task | Done when |

@@ -30,7 +30,7 @@ Status: v0.2 · 26 Dec 2026 · Base: `https://<api-host>/api/v1` · JSON only ·
 | PATCH | `/me` | `{display_name?, cloud_sync_enabled?}` | updated user |
 | POST | `/me/consents` | `{kind, version, granted}` | 201 consent |
 | GET | `/me/consents` | | latest per kind |
-| DELETE | `/me` | | 202 (account + server data deleted within 7 days) |
+| DELETE | `/me` | | 202 (account + server data deleted within 7 days); 403 `demo_account` for the shared judge account |
 | GET | `/me/export` | | all server-side data for this user as JSON |
 
 ## Sessions (aggregates only)

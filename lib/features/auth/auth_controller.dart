@@ -122,6 +122,8 @@ String friendlyError(ApiException e) {
       return 'Check the email, and use a password of at least 12 characters.';
     case 'network_error':
       return 'Can\'t reach the FocusFlow server. Check your connection.';
+    case 'demo_account':
+      return 'This is the shared judge account, so it can\'t be deleted.';
     default:
       return 'Something went wrong (${e.code}).';
   }
