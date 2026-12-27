@@ -88,6 +88,13 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 children: [
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'The coach is an AI model on the FocusFlow server. It sees your message and your last session\'s totals, never video.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ),
                   if (coach.insights.isNotEmpty) ...[
                     const Padding(
                       padding: EdgeInsets.only(bottom: 8),

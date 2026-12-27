@@ -1,85 +1,132 @@
 # FocusFlow AI
 
-> **Your Body Signals. Your Workspace Adapts.**
+> **Your body signals. Your workspace adapts.**
 
-Android-first Flutter productivity and wellbeing companion built for the **Presage SmartSpectra SDK Challenge – Round Two**.
+An Android focus timer that reads your pulse and breathing through the front camera with the **Presage SmartSpectra SDK**, notices sustained signs of strain during a session, and offers a short break or a breathing exercise. An optional AI coach summarises each session in plain words. Built for the **Presage SmartSpectra SDK Challenge, Round Two**.
 
-> **Important:** FocusFlow AI is **not** a medical application. It does not diagnose, treat, or claim to detect medical or psychological conditions.
-
----
-
-## Features Implemented
-
-- **All 12 PRD Screens:** Splash, Onboarding (3 slides), Permissions & Consent, Home Dashboard, Live Monitoring, Focus Session Setup, Active Focus Session, Guided Breathing (4s/4s), Session Completion, AI Coach, Insights (Analytics), and Profile & Settings.
-- **5-Tab Bottom Navigation:** Home, Monitor, Focus, AI Coach, Insights (Settings accessible from Home avatar).
-- **Genuine SmartSpectra Android SDK Bridge (Kotlin):** `MethodChannel`, `EventChannel`, and native CameraX `PreviewView` `PlatformView` wired to `SmartSpectraSdk.shared` (`minSdk 28`, `arm64-v8a`, `imageOutputEnabled = false`).
-- **Rule-Based Adaptive Focus Engine:** Personal median baseline, quality gating, staleness checks, sustained deviation window (ignores single spikes), cooldown protection, and non-intrusive optional cues.
-- **Independent Offline Focus Timer:** Works fully without SDK access or network connectivity.
-- **Strict Honesty & Demo Isolation:** Production mode never displays fabricated readings. Optional Demo Mode is OFF by default, explicitly labeled, and isolated in `DemoBiometricDatasource`.
-- **Secure AI Architecture:** a Python FastAPI backend (`backend/`) holds the Ollama Cloud key, so the APK has none. The app sends session totals only, never images or video, and every AI answer is labelled AI-made.
-- **Optional account:** sign-in for the AI coach and optional backup of session totals; timers and live signals work without it.
-- **Local SQLite Persistence (`sqflite`):** Stores minimal session metadata, usable readings, consent records, and AI summaries with full deletion controls.
+> **Not a medical app.** FocusFlow AI gives general wellbeing and productivity tips. It does not diagnose, treat, or detect any medical or mental-health condition. Camera readings are wellness estimates, not medical measurements.
 
 ---
 
-## Project Structure
+## For judges: try it in five minutes
 
-- `lib/` — Flutter Clean Architecture (Riverpod, GoRouter, Material 3, `fl_chart`, `sqflite`).
-- `android/` — Native Kotlin SmartSpectra bridge & CameraX preview factory.
-- `backend/` — FastAPI + PostgreSQL API (auth, sessions, AI coach) with tests.
-- `admin/` — React + TypeScript admin dashboard (overview, AI usage, AI kill switch) with Playwright smoke and accessibility tests.
-- `deploy/` — server setup and smoke-test scripts.
-- `test/` — Dart unit tests for adaptive engine, baseline calculator, AI payload sanitizer, biometric states, and session model.
-- `docs/` — Technical docs:
-  - [`docs/SMARTSPECTRA_INTEGRATION.md`](docs/SMARTSPECTRA_INTEGRATION.md)
-  - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-  - [`docs/COMPETITION_DEMO.md`](docs/COMPETITION_DEMO.md)
+| What | Where |
+|---|---|
+| Android app (APK, arm64) | [Latest build on the `apk-main` pre-release](https://github.com/vishbill9/FocusFlow-AI/releases/tag/apk-main) |
+| Test account | `judge@example.com`; the password is in the DEV post's test credentials. It holds made-up data only and can't be deleted. |
+| Live API health | <https://ff-api.srv1857116.hstgr.cloud/healthz> |
+| Admin dashboard | <https://ff-admin.srv1857116.hstgr.cloud> (admin login only; shown in the demo video) |
 
----
+1. Use a physical arm64 Android phone with Android 9 (API 28) or newer. Emulators can't produce camera vital signs. Uninstall any older FocusFlow build first, because CI builds are signed with a fresh debug key.
+2. Install the APK, accept the camera consent and grant camera permission.
+3. **Monitor** tab: face the camera in steady light. The status moves to *Valid Signal* and pulse and breathing appear; HRV appears once the SDK marks it stable.
+4. **Focus** tab: start a 2-minute session with *Enable Biometric Adaptation* on.
+5. **Settings > Account**: sign in with the test account. If you skipped the AI option during onboarding, turn on *AI Data-Sharing Consent* under Privacy & Data Controls.
+6. Finish the session and open the summary. It is labelled *AI-made (model name)* and has *Regenerate*. Try the **AI Coach** tab too.
 
-## Prerequisites
-
-1. **Flutter SDK** (`>=3.4.0`) + Dart
-2. **JDK 17** and **Android SDK** (`compileSdk 36.1`, `minSdk 28`)
-3. **Physical `arm64-v8a` Android device** (emulators do not produce valid rPPG signals)
-4. **Presage SmartSpectra credentials** from [physiology.presagetech.com](https://physiology.presagetech.com)
-5. **Docker** (to run the backend locally), or use the hosted API
+Everything except the AI coach works offline and without an account.
 
 ---
 
-## Setup & Configuration
+## How FocusFlow uses SmartSpectra
 
-### 1. Configure Presage SmartSpectra SDK Credentials
+- **Native Android bridge:** there is no official Flutter SDK, so the app calls the official Android SDK (`com.presagetech:smartspectra:3.5.0`) from Kotlin through Flutter platform channels, and shows the SDK's CameraX preview in a native view.
+- **Signals used:** pulse rate and breathing rate (`SmartSpectraConfig.cardioMetrics + breathingMetrics`), and HRV (RMSSD) only when the SDK marks it `stable`. Each reading carries the SDK's confidence; low-confidence or stale readings are ignored.
+- **Guidance:** all 16 `ValidationCode` values (for example `FACE_TOO_FAR`, `TOO_DARK`) become plain hints on screen.
+- **Privacy settings:** `imageOutputEnabled = false` (the app never receives camera frames) and `enableTelemetry = false` (the SDK's default is on).
+- **Adaptive engine:** a personal baseline (median of your own valid readings), a sustained-deviation window that ignores single spikes, and a cooldown between cues. Every cue is optional.
 
-Add your key to `android/local.properties` (git-ignored):
+Details, checked against the published AAR with `javap`: [docs/SMARTSPECTRA_INTEGRATION.md](docs/SMARTSPECTRA_INTEGRATION.md).
 
-```properties
-SMARTSPECTRA_API_KEY=your_presage_api_key_here
+---
+
+## Gen AI in this project
+
+| Feature | Line shown beside it in the app | Model chain | What is sent | Safeguards |
+|---|---|---|---|---|
+| Session summary | "AI-made (model) from your session totals, never video. Wellness guidance only, not medical advice." | `nemotron-3.5-super` on Ollama Cloud, then `gemma4:31b`, then a rule-based summary made on the phone | Session totals: length, breaks, cue counts, average/min/max pulse and breathing, average HRV. Never video, frames or single readings. | Needs the *AI coach* consent; JSON-schema output, then length and safety checks (no medical terms, links or markup, leaked-prompt check); 20 s time limit, 1 retry, then the next model |
+| Coach chat | "The coach is an AI model on the FocusFlow server. It sees your message and your last session's totals, never video." Each reply: "AI-made. Wellness guidance only, not medical advice." | Same chain; plain fallback text when no model answers | Your message (up to 800 characters) and your latest session's totals | Same checks; your text is passed as data inside `<data>` tags, never as instructions |
+
+- Every AI answer is marked *AI-made* with its model name, and summaries can be regenerated. Answers made on the phone say so.
+- **Limits:** 20 AI calls per account per day (100 for the shared judge account), 60 per network address per day and 3,000 per month in total. All can be changed at runtime in the admin dashboard.
+- **Kill switch:** the admin dashboard turns AI off for everyone at once; the app then shows summaries made on the phone.
+- **Prompt-injection tests** (`backend/tests/test_ai.py`): user text never reaches the system message, user text can't close the data block, a leaked system prompt is blocked, medical claims are blocked, links and markup are blocked, extra request fields are rejected.
+- The AI key lives only on the server. The APK contains no AI key.
+
+---
+
+## Consent and data handling
+
+| Topic | What happens |
+|---|---|
+| **Camera consent** | Asked during onboarding, before the camera starts, with a plain description of what is measured. Android's camera permission is asked separately and can be revoked in Settings. |
+| **Camera processing** | The SmartSpectra SDK reads the camera inside the app. FocusFlow never saves, receives (`imageOutputEnabled = false`) or uploads camera frames or video. The SDK needs internet and a Presage API key to run. Presage's public docs don't say whether any computation happens on Presage's servers, so we don't claim fully on-device processing. |
+| **SDK telemetry** | Turned off in code (`enableTelemetry = false`). |
+| **Stored on the phone** | Session details, usable readings, consent choices and AI summaries, in a local SQLite database. *Settings > Delete All History* removes them. |
+| **Stored on the server** | Only with an account. Session totals are uploaded only if you turn on *Back up session totals*. The server also keeps your consent choices, the AI summaries you asked for, and AI usage rows (model, tokens, time; no text). Coach chat messages and replies are not stored. Passwords are hashed with Argon2id. |
+| **Shared with** | Ollama Cloud receives each AI request (session totals or your chat message) when you use the AI coach with consent on. Presage receives what its SDK needs to run. Nothing is sold or shared with anyone else. |
+| **Retention and deletion** | *Settings > Account > Delete my account* stops sign-in at once and removes the account, sessions, consents and AI summaries from the server within 7 days. AI usage rows (model, tokens, time) stay, with the link to your account removed. `GET /api/v1/me/export` returns everything the server holds about you. |
+| **Demo data** | The judge account and Demo Mode use made-up data only, labelled as demo, and kept out of the admin dashboard's counts. |
+
+---
+
+## Architecture
+
+```
+Flutter app (Android) ── Kotlin bridge ── SmartSpectra SDK 3.5.0 (camera, in the app)
+      │  session totals, chat text (HTTPS, JWT)
+      ▼
+FastAPI backend ── PostgreSQL          Admin site (React + TS, nginx)
+      │                                      │ HTTPS, admin role only
+      └── Ollama Cloud (Nemotron 3.5 Super → Gemma 4 31B)
 ```
 
-Or place your OAuth `presage_services.xml` in `android/app/src/main/res/xml/`.
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
 
-Confirm the latest published `com.presagetech:smartspectra` version in `android/gradle.properties` (`smartSpectraVersion=3.5.0`) and review `VERIFY_ON_SYNC` notes in `SmartSpectraMetricsMapper.kt` and `SmartSpectraBridge.kt`.
+| Folder | What's in it |
+|---|---|
+| `lib/`, `android/`, `test/` | Flutter app (Riverpod, GoRouter, sqflite), Kotlin SmartSpectra bridge, Dart tests |
+| `backend/` | FastAPI + PostgreSQL: accounts, consents, session sync, AI coach, admin API; pytest suite |
+| `admin/` | React + TypeScript admin dashboard; Playwright smoke and axe accessibility tests |
+| `deploy/` | Server setup (Docker Compose behind Traefik), smoke test, judge account script |
+| `scripts/check.sh` | Runs every local check |
+| `docs/` | PRD, architecture, schema, API, roadmap, testing, deployment |
 
-### 2. Backend (optional for local work)
+---
 
-The app talks to the hosted API by default. To run your own:
+## Build and run
+
+Requirements: Flutter (stable), JDK 17, Android SDK (compileSdk 36.1, minSdk 28), a physical arm64 phone, and a Presage API key from [physiology.presagetech.com](https://physiology.presagetech.com). Docker for the backend.
 
 ```bash
-cp backend/.env.example backend/.env   # set FF_JWT_SECRET; FF_OLLAMA_API_KEY is optional
-docker compose up --build
+# Presage key (git-ignored file; CI uses the SMARTSPECTRA_API_KEY Actions secret)
+echo "SMARTSPECTRA_API_KEY=your_key" >> android/local.properties
+
+# App
+flutter pub get && flutter test
+flutter build apk --release --target-platform android-arm64   # uses the hosted API
+# or point it at your own backend: --dart-define=API_BASE_URL=https://your-api.example
+
+# Backend and database
+cp backend/.env.example backend/.env    # set FF_JWT_SECRET; FF_OLLAMA_API_KEY is optional
+docker compose up --build               # API on http://localhost:8000
 ```
 
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Server deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-### 3. Run Flutter Dependencies, Analysis, Tests, and Build APK
+## Checks
 
-```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release --target-platform android-arm64 \
-  --dart-define=API_BASE_URL=http://10.0.2.2:8000   # leave out to use the hosted API
-```
+`sh scripts/check.sh` runs every check whose tools are installed: backend lint, types and tests; admin types and build; Flutter analyze and tests. CI runs them on every push: [Android](.github/workflows/build_android.yml), [Backend](.github/workflows/backend.yml), [Admin](.github/workflows/admin.yml). Current results are in [CHANGELOG.md](CHANGELOG.md) and [docs/TESTING.md](docs/TESTING.md).
 
-For quick UI evaluation without a physical SmartSpectra device, open **Settings -> Demo Preview Mode** (clearly badged; never active in production by default).
+## Known limits and waivers
+
+- **Presage key in the APK:** the SDK needs its API key on the device, so it is compiled into the app from a CI secret (never committed). It is a challenge key and will be rotated after judging.
+- **Proprietary SDK:** this repository is MIT-licensed. The Presage SDK, fetched from Maven Central at build time, is under the Presage Proprietary License and is not included.
+- **No official Flutter SDK:** hence the Kotlin bridge. The community `smartspectra_flutter` plugin is not used.
+- **Debug-signed APK:** CI builds are for testing, not for the Play Store.
+- **Insights are per phone:** history charts read the phone's own database; backed-up totals are not downloaded to a new phone yet.
+- **Signals need good conditions:** steady light, face centred, little movement. The app says what to fix instead of guessing.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The Presage SmartSpectra SDK is licensed separately by Presage Technologies.

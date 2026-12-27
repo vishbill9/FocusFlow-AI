@@ -244,7 +244,7 @@ class _SessionCompletionScreenState
                     ),
                     Text(
                       _insight!.aiMade
-                          ? 'AI-made${_insight!.model != null ? ' (${_insight!.model})' : ''}. ${_insight!.disclaimer}'
+                          ? 'AI-made${_insight!.model != null ? ' (${_insight!.model})' : ''} from your session totals, never video. ${_insight!.disclaimer}'
                           : 'Made on your phone from your session numbers. ${_insight!.disclaimer}',
                       style: const TextStyle(
                         color: AppColors.textSecondary,

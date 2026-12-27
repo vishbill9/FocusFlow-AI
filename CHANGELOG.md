@@ -1,6 +1,11 @@
 # Changelog
 
-## 2026-12-27 — T10–T11: admin API and dashboard (pending CI)
+## 2026-12-27 — T12: README for judges
+- README rewritten: five-minute judge walkthrough, how SmartSpectra is used, Gen AI table (line shown in the app, model chain, data sent, safeguards, limits, kill switch, injection tests), Consent and Data Handling table (camera consent and processing, SDK telemetry, phone and server storage, sharing, retention, deletion, demo data), architecture, build, checks, known limits and waivers.
+- Added scripts/check.sh (one command for all local checks). App: one-line AI explanation on the coach screen; summary label says it comes from session totals, never video.
+- docs/TESTING.md corrected (no Vitest or gitleaks in CI) and latest results added.
+
+## 2026-12-27 — T10–T11: admin API and dashboard (CI green: 52042197629, 52042197637, 52042197706; Playwright 7 passed, npm audit 0)
 - Backend: `GET /api/v1/admin/overview`, `GET /api/v1/admin/ai-usage?days=`, `GET|PATCH /api/v1/admin/config` (kill switch, provider, models, time limit, caps; whitelisted fields, validated, 30 changes/h). Admin role only; other accounts get 404. `python -m app.seed admin EMAIL [--new-password]`. 114 tests, 100% coverage (24b6fdd, Backend CI green).
 - Admin site (admin/): React 19 + TypeScript + Vite; sign-in (token in memory only), Overview, AI usage, AI settings with the kill switch; counts only, demo data apart. nginx image with CSP, HSTS, frame and referrer headers. CI: typecheck, `npm audit`, Playwright smoke (mocked API) and axe WCAG 2 A/AA checks on all four pages, image header check.
 - Deploy: compose `admin` service with Traefik labels for `ff-admin.<suffix>`; setup.sh adds ADMIN_HOST to an older .env and waits for the admin site.

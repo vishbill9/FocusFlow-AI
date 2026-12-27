@@ -44,7 +44,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 ## Phase E — Submission (night 27 Dec → morning 28 Dec)
 | # | Task | Done when | Owner |
 |---|---|---|---|
-| T12 | README for judges, ARCHITECTURE diagram, Gen AI table, AI-use disclosure, waivers, credits | checklist in rulebook ticked | Claude |
+| T12 ✓ | README for judges, ARCHITECTURE diagram, Gen AI table, AI-use disclosure, waivers, credits | checklist in rulebook ticked | Claude |
 | T13 | Demo video (≤ ~3 min): consent → live signals → cue → breathing → AI summary → admin | video uploaded unlisted; no keys/emails on screen | 🔒 Vishal records on his phone |
 | T14 | DEV post draft incl. **Consent and Data Handling** and category note | draft text ready | Claude drafts, 🔒 Vishal publishes |
 | T15 | Repo public, tag `submission-v1`, release APK attached | tag on remote; private-window check of links | 🔒 Vishal flips repo public in GitHub Settings |
