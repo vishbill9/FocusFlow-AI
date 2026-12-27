@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 — T13–T15: video, DEV post draft, submission release
+- Demo video (1:52, 1080p) made from slides with an ElevenLabs voice-over; no phone screen recording (Vishal: "submit without my video"), so live signals are shown in the app itself, not in the video.
+- DEV post drafted as a Claude Doc for Vishal to publish.
+- Android workflow: a `submission-*` tag builds the APK and attaches it to a permanent release named after the tag, with docs/RELEASE_NOTES.md.
+
 ## 2026-12-27 — T12: README for judges
 - README rewritten: five-minute judge walkthrough, how SmartSpectra is used, Gen AI table (line shown in the app, model chain, data sent, safeguards, limits, kill switch, injection tests), Consent and Data Handling table (camera consent and processing, SDK telemetry, phone and server storage, sharing, retention, deletion, demo data), architecture, build, checks, known limits and waivers.
 - Added scripts/check.sh (one command for all local checks). App: one-line AI explanation on the coach screen; summary label says it comes from session totals, never video.

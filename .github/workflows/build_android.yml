@@ -3,6 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    tags: [ "submission-*" ]
     paths-ignore: [ "backend/**", "deploy/**", "admin/**", "docs/**", "*.md", "docker-compose.yml", ".github/workflows/backend.yml" ]
   pull_request:
     branches: [ main, master ]
@@ -96,9 +97,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           BUILD_TYPE="${{ inputs.build_type || 'release' }}"
-          TAG="apk-${GITHUB_REF_NAME//\//-}"
           APK="build/app/outputs/flutter-apk/app-${BUILD_TYPE}.apk"
           test -f "$APK"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Submission tags get a normal, permanent release named after the tag.
+            cp "$APK" "focusflow-ai-${GITHUB_REF_NAME}.apk"
+            gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" \
+              --verify-tag --title "FocusFlow AI ${GITHUB_REF_NAME}" --notes-file docs/RELEASE_NOTES.md
+            gh release upload "$GITHUB_REF_NAME" "focusflow-ai-${GITHUB_REF_NAME}.apk" --clobber
+            exit 0
+          fi
+          TAG="apk-${GITHUB_REF_NAME//\//-}"
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" "$APK" --prerelease --target "$GITHUB_SHA" \
             --title "FocusFlow APK (${GITHUB_REF_NAME}, ${GITHUB_SHA::7})" \
