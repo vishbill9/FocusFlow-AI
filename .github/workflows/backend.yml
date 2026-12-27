@@ -3,9 +3,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "deploy/**", "docker-compose.yml", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "deploy/**", "admin/Dockerfile", "docker-compose.yml", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", "deploy/**", "docker-compose.yml", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "deploy/**", "admin/Dockerfile", "docker-compose.yml", ".github/workflows/backend.yml"]
   workflow_dispatch:
 
 permissions:
@@ -76,9 +76,9 @@ jobs:
       - name: setup.sh syntax and compose config
         run: |
           sh -n deploy/setup.sh
-          mkdir -p /tmp/ff/app && cp -r backend /tmp/ff/app/ && cp deploy/compose*.yml /tmp/ff/
+          mkdir -p /tmp/ff/app && cp -r backend admin /tmp/ff/app/ && cp deploy/compose*.yml /tmp/ff/
           cd /tmp/ff
           printf '%s\n' COMPOSE_FILE=compose.yml:compose.edge.yml TRAEFIK_NETWORK=edge \
-            TRAEFIK_ENTRYPOINT=websecure TRAEFIK_RESOLVER=le API_HOST=ff-api.example.test \
+            TRAEFIK_ENTRYPOINT=websecure TRAEFIK_RESOLVER=le API_HOST=ff-api.example.test ADMIN_HOST=ff-admin.example.test \
             POSTGRES_PASSWORD=x FF_DATABASE_URL=postgresql+psycopg://focusflow:x@db:5432/focusflow > .env
           docker compose config -q

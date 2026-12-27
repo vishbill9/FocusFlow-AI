@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 — T10–T11: admin API and dashboard (pending CI)
+- Backend: `GET /api/v1/admin/overview`, `GET /api/v1/admin/ai-usage?days=`, `GET|PATCH /api/v1/admin/config` (kill switch, provider, models, time limit, caps; whitelisted fields, validated, 30 changes/h). Admin role only; other accounts get 404. `python -m app.seed admin EMAIL [--new-password]`. 114 tests, 100% coverage (24b6fdd, Backend CI green).
+- Admin site (admin/): React 19 + TypeScript + Vite; sign-in (token in memory only), Overview, AI usage, AI settings with the kill switch; counts only, demo data apart. nginx image with CSP, HSTS, frame and referrer headers. CI: typecheck, `npm audit`, Playwright smoke (mocked API) and axe WCAG 2 A/AA checks on all four pages, image header check.
+- Deploy: compose `admin` service with Traefik labels for `ff-admin.<suffix>`; setup.sh adds ADMIN_HOST to an older .env and waits for the admin site.
+
 ## 2026-12-27 — T9: synthetic judge account
 - Added: backend/app/seed.py (`python -m app.seed judge [--new-password]`), deploy/judge.sh, tests/test_seed.py.
 - Behaviour: creates judge@example.com (is_synthetic, cloud sync on, consents camera/cloud/AI on, SDK telemetry off) with a random password printed once, plus 7 made-up sessions (all `used_demo_mode: true`, stable ids so a re-run replaces them). `DELETE /api/v1/me` on this account → 403 `demo_account`; its daily AI cap is 5× the normal one because judges share it. The app shows a plain message for `demo_account`.

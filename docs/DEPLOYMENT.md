@@ -38,6 +38,14 @@ Tests need a Postgres reachable at `FF_DATABASE_URL` (default `focusflow_test` o
 
 On the server, from `/opt/focusflow`: `sh app/deploy/judge.sh` creates `judge@example.com` with 7 made-up sessions and prints its password once (`--new-password` sets a new one). The account is marked synthetic, can't be deleted through the API, and has 5× the daily AI allowance. Put the email and password in the DEV post's test credentials only.
 
+## Admin dashboard
+
+`setup.sh` also builds the admin site (`admin/`, React + TypeScript, served by nginx with a strict CSP) at `https://ff-admin.<server suffix>`. Create your admin login once, from `/opt/focusflow`:
+
+`docker compose exec -T api python -m app.seed admin you@example.com`
+
+It prints a password once (`--new-password` sets a new one). The dashboard shows counts only (no names, emails, readings or AI text) and has the AI kill switch, model names and AI limits.
+
 ## Health and uptime
 `GET /healthz` monitored by an external uptime check through judging (until 14 Jan 2027).
 

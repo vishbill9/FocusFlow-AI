@@ -33,3 +33,8 @@ backend/**/__pycache__/
 backend/.pytest_cache/
 backend/.mypy_cache/
 backend/.ruff_cache/
+admin/node_modules/
+admin/dist/
+admin/test-results/
+admin/playwright-report/
+admin/tsconfig.tsbuildinfo

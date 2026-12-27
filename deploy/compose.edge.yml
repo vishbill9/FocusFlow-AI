@@ -1,6 +1,10 @@
-# Added by setup.sh when the server's Traefik sits on its own Docker network: api joins it.
+# Added by setup.sh when the server's Traefik sits on its own Docker network: api and admin join it.
 services:
   api:
+    networks: [internal, edge]
+    labels:
+      - traefik.docker.network=${TRAEFIK_NETWORK:?set TRAEFIK_NETWORK in .env}
+  admin:
     networks: [internal, edge]
     labels:
       - traefik.docker.network=${TRAEFIK_NETWORK:?set TRAEFIK_NETWORK in .env}

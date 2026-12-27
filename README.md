@@ -27,6 +27,7 @@ Android-first Flutter productivity and wellbeing companion built for the **Presa
 - `lib/` — Flutter Clean Architecture (Riverpod, GoRouter, Material 3, `fl_chart`, `sqflite`).
 - `android/` — Native Kotlin SmartSpectra bridge & CameraX preview factory.
 - `backend/` — FastAPI + PostgreSQL API (auth, sessions, AI coach) with tests.
+- `admin/` — React + TypeScript admin dashboard (overview, AI usage, AI kill switch) with Playwright smoke and accessibility tests.
 - `deploy/` — server setup and smoke-test scripts.
 - `test/` — Dart unit tests for adaptive engine, baseline calculator, AI payload sanitizer, biometric states, and session model.
 - `docs/` — Technical docs:

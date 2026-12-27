@@ -62,6 +62,7 @@ TRAEFIK_NETWORK=$net
 TRAEFIK_ENTRYPOINT=$entry
 TRAEFIK_RESOLVER=$resolver
 API_HOST=$api_host
+ADMIN_HOST=$admin_host
 FF_ENV=prod
 FF_LOG_LEVEL=INFO
 POSTGRES_PASSWORD=$pw
@@ -76,6 +77,9 @@ ENV
   echo "Wrote .env with new random secrets."
 fi
 
+# .env files written before the admin site existed get its host and CORS origin added once.
+grep -q '^ADMIN_HOST=' .env || echo "ADMIN_HOST=$admin_host" >> .env
+
 release=$(git -C app rev-parse --short HEAD)
 if grep -q '^FF_RELEASE=' .env; then
   sed -i "s/^FF_RELEASE=.*/FF_RELEASE=$release/" .env
@@ -86,7 +90,7 @@ fi
 if ! docker compose up -d --build; then
   echo
   echo "Start-up failed. Last lines from each container:"
-  for svc in db api jobs; do echo "--- $svc"; docker compose logs --no-color --tail=25 "$svc" 2>&1; done
+  for svc in db api jobs admin; do echo "--- $svc"; docker compose logs --no-color --tail=25 "$svc" 2>&1; done
   exit 1
 fi
 
@@ -109,4 +113,11 @@ case "$a" in
     echo "That happened once before on this server; 'docker restart $tr' fixed it (it briefly pauses other apps)."
     ;;
 esac
+b=''
+for i in $(seq 1 24); do
+  b=$(curl -fsS "https://$ADMIN_HOST/healthz" 2>/dev/null || true)
+  [ "$b" = ok ] && break
+  sleep 5
+done
+echo "Admin site:     https://$ADMIN_HOST   -> ${b:-no answer yet}"
 grep -q '^FF_OLLAMA_API_KEY=.\+' .env || echo "AI coach: add your key to FF_OLLAMA_API_KEY in /opt/focusflow/.env, then run this script again."

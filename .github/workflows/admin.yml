@@ -1,0 +1,51 @@
+name: Admin
+
+on:
+  push:
+    branches: [main]
+    paths: ["admin/**", ".github/workflows/admin.yml"]
+  pull_request:
+    paths: ["admin/**", ".github/workflows/admin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Types, build, Playwright smoke + accessibility
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: "1"
+
+  image:
+    name: Docker image and security headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check headers
+        run: |
+          docker build -t ff-admin --build-arg VITE_API_BASE_URL=https://ff-api.example.test admin
+          docker run -d --name ff-admin -p 8080:80 -e API_ORIGIN=https://ff-api.example.test ff-admin
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
+          h=$(curl -sI http://127.0.0.1:8080/)
+          echo "$h"
+          echo "$h" | grep -qi "content-security-policy: default-src 'self'; connect-src 'self' https://ff-api.example.test"
+          echo "$h" | grep -qi "x-frame-options: DENY"
+          echo "$h" | grep -qi "cache-control: no-cache"
+          curl -fs http://127.0.0.1:8080/ | grep -q '<div id="root">'

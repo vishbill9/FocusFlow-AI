@@ -36,7 +36,7 @@ Rule: one task at a time; a task is ✓ only when its check passed and the evide
 ## Phase D — Admin dashboard (27 Dec, evening)
 | # | Task | Done when |
 |---|---|---|
-| T10 | `admin/` React + TS + Vite: login, Overview chart, AI usage table, Config page with kill switch | Vitest + Playwright smoke (login → overview → toggle kill switch) in CI; axe 0 violations |
+| T10 ✓ | `admin/` React + TS + Vite: login, Overview chart, AI usage table, Config page with kill switch | Vitest + Playwright smoke (login → overview → toggle kill switch) in CI; axe 0 violations |
 | T11 | Deploy admin static site (`ff-admin.<host>`), CORS to that origin only | Playwright smoke passes against live URL |
 
 **Cut line:** if T8 is not done by 27 Dec 6 PM IST, T10–T11 shrink to a single Overview page.
